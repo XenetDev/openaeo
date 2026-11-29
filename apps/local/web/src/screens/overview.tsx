@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { usePending } from "@/app/use-pending";
 import { ChartCard } from "@/components/analytics";
-import { EmptyState, Icon } from "@/components/app-shell";
+import { EmptyState, Icon, Spinner } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge-clean";
 import { Button } from "@/components/ui/button-clean";
 import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
@@ -250,9 +250,18 @@ export function OverviewScreen({
 					<EmptyState
 						icon={Analytics01Icon}
 						title={running ? "Collecting the first answers" : "No runs yet"}
-						text="A run asks each AI engine every question on your Prompts page, then records who was mentioned and which sites were cited. It takes about half a minute per question."
+						text={
+							running
+								? "Results appear here as each AI engine answers."
+								: "A run asks each AI engine every question on your Prompts page, then records who was mentioned and which sites were cited. It takes about half a minute per question."
+						}
 						action={
-							running ? undefined : (
+							running && run ? (
+								<span className="oa-inline oa-quiet" role="status">
+									<Spinner size={12} />
+									{`${run.completed} of ${run.total} answers`}
+								</span>
+							) : running ? undefined : (
 								<Button
 									variant="secondary"
 									size="sm"

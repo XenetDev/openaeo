@@ -1,4 +1,5 @@
 import type { Provider } from "@openaeo/engine";
+import { placeOf } from "./location";
 import { type Log, logError } from "./log";
 import type { Project, Store } from "./store/types";
 
@@ -22,7 +23,7 @@ export async function projectSuggestContext(
 		competitors: (await store.competitors.list(project.id)).map((c) => c.name),
 		existing: (await store.prompts.list(project.id)).map((p) => p.text),
 		about,
-		location: project.location,
+		location: placeOf(project),
 	};
 }
 

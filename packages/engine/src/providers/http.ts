@@ -5,6 +5,7 @@ import {
 	ProviderError,
 	type ProviderErrorCode,
 	type Source,
+	type UserLocation,
 } from "../types";
 import { extractUrls } from "../url";
 import { collectSources } from "./jsonl";
@@ -13,6 +14,12 @@ const DEFAULT_TIMEOUT_MS = 180_000;
 
 export type ApiOptions = { apiKey: string; model?: string; fetch?: typeof fetch; baseUrl?: string };
 export type Found = { url: string; title?: string };
+
+export const placed = (location: UserLocation) => ({
+	country: location.country,
+	...(location.city ? { city: location.city } : {}),
+});
+export const approximate = (location: UserLocation) => ({ type: "approximate", ...placed(location) });
 
 export function failWith(engine: EngineId, code: ProviderErrorCode, message: string): never {
 	throw new ProviderError(engine, code, message);
@@ -55,6 +62,14 @@ export async function postJson(o: {
 		json = JSON.parse(raw);
 	} catch {}
 	return { status: response.status, ok: response.ok, json, redact };
+}
+
+export async function postLocated(
+	o: Omit<Parameters<typeof postJson>[0], "body"> & { body: (location?: UserLocation) => unknown },
+): ReturnType<typeof postJson> {
+	const location = o.opts.location;
+	const first = await postJson({ ...o, body: o.body(location) });
+	return location && first.status === 400 ? postJson({ ...o, body: o.body() }) : first;
 }
 
 export function finish(o: {

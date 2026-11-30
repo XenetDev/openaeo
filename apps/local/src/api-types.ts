@@ -1,3 +1,5 @@
+export { COUNTRIES, countryName } from "./countries";
+
 export type PageId =
 	| "overview"
 	| "plan"
@@ -21,8 +23,8 @@ export type EngineView = {
 	api: { name: string; defaultModel: string } | null;
 };
 export type EntityView = { name: string; aliases: string[]; domains: string[] };
-export type ProjectInput = EntityView & { location?: string };
-export type ProjectView = EntityView & { id: string; location: string };
+export type ProjectInput = EntityView & { location?: string; country?: string };
+export type ProjectView = EntityView & { id: string; location: string; country: string };
 export type PromptView = { id: string; text: string; active: boolean; tags: string[] };
 export type RunView = {
 	id: string;

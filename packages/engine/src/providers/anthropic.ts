@@ -1,5 +1,5 @@
 import type { Answer, AskOptions, Provider } from "../types";
-import { type ApiOptions, type Found, failWith, finish, list, num, postJson, rec, str } from "./http";
+import { type ApiOptions, approximate, type Found, failWith, finish, list, num, postLocated, rec, str } from "./http";
 
 export const ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5";
 const VERSION = "2023-06-01";
@@ -11,18 +11,25 @@ export function createAnthropic(o: ApiOptions): Provider {
 		id: "anthropic",
 		async ask(prompt: string, opts: AskOptions = {}): Promise<Answer> {
 			const started = Date.now();
-			const res = await postJson({
+			const res = await postLocated({
 				engine: "anthropic",
 				label: "Anthropic",
 				fetcher: o.fetch ?? fetch,
 				url,
 				headers: { "x-api-key": o.apiKey, "anthropic-version": VERSION },
-				body: {
+				body: (location) => ({
 					model,
 					max_tokens: 4096,
 					messages: [{ role: "user", content: prompt }],
-					tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2 }],
-				},
+					tools: [
+						{
+							type: "web_search_20250305",
+							name: "web_search",
+							max_uses: 2,
+							...(location ? { user_location: approximate(location) } : {}),
+						},
+					],
+				}),
 				apiKey: o.apiKey,
 				opts,
 			});

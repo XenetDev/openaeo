@@ -1,12 +1,14 @@
 import type { EngineView } from "@api";
 import { ArrowRight02Icon, Plug01Icon } from "@hugeicons/core-free-icons";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/app-shell";
 import { ChipField, OnboardingFrame, Steps } from "@/components/onboarding-website";
 import { Badge } from "@/components/ui/badge-clean";
 import { Button } from "@/components/ui/button-clean";
+import { Select } from "@/components/ui/select-clean";
 import { Spinner } from "@/components/ui/spinner-clean";
 import { TextField } from "@/components/ui/text-field-clean";
+import { browserPlace, COUNTRY_OPTIONS, guessCountry, type Place, placeChosen } from "../app/place";
 import { runtime } from "../runtime";
 import { words } from "../wording";
 import { EngineLogo } from "./shared";
@@ -134,45 +136,74 @@ export function LocationStep({
 }: {
 	frame: Frame;
 	step: number;
-	defaultValue: string;
+	defaultValue: Place;
 	preview: ReactNode;
 	onBack: () => void;
-	onContinue: (location: string) => void;
+	onContinue: (place: Place) => void;
 }) {
-	const [value, setValue] = useState(defaultValue);
-	const location = value.trim();
+	const [country, setCountry] = useState(() => {
+		if (defaultValue.country) return defaultValue.country;
+		const { timeZone, locales } = browserPlace();
+		return guessCountry(timeZone, locales);
+	});
+	const [city, setCity] = useState(defaultValue.location);
+	const [missing, setMissing] = useState(false);
+	const select = useRef<HTMLButtonElement>(null);
+	const guessed = useRef(country);
+
+	useEffect(() => {
+		if (!guessed.current) select.current?.focus({ preventScroll: true });
+	}, []);
 
 	return (
 		<OnboardingFrame {...frame} autoFocus onBack={onBack} preview={preview}>
 			<Steps step={step} steps={frame.steps} />
 			<h1 className="ui-obw-title">Where are your buyers?</h1>
 			<p className="ui-obw-sub">
-				AI answers change with location. OpenAEO asks every question as someone there would. You can change this later
-				in Settings.
+				AI answers change with location. Pick the country your buyers are in and OpenAEO asks every question as someone
+				there would. You can change this later in Settings.
 			</p>
 			<form
-				className="ui-obw-form"
+				className="ui-obw-form oa-ob-place"
 				noValidate
 				onSubmit={(event) => {
 					event.preventDefault();
-					onContinue(location);
+					const place = placeChosen(country, city);
+					if (place) return onContinue(place);
+					setMissing(true);
+					select.current?.focus({ preventScroll: true });
 				}}
 			>
+				<Select
+					ref={select}
+					label="Country"
+					size="lg"
+					options={COUNTRY_OPTIONS}
+					value={country || null}
+					placeholder="Choose a country"
+					error={missing ? "Choose a country to continue" : undefined}
+					onChange={(code) => {
+						setCountry(code);
+						setMissing(false);
+					}}
+				/>
 				<ChipField
 					chips={[]}
 					onRemove={() => {}}
 					brand=""
 					mark={false}
-					label="Location"
-					hint={<p className="ui-obw-hint">{location ? " " : "Leave it empty if you sell everywhere"}</p>}
+					label="City"
+					hint={
+						<p className="ui-obw-hint">{city.trim() ? " " : "Leave the city empty if you sell across the country"}</p>
+					}
 				>
 					<input
 						className="ui-obw-input"
-						value={value}
+						value={city}
 						maxLength={80}
-						onChange={(event) => setValue(event.target.value)}
-						placeholder="London, United Kingdom"
-						aria-label="Location"
+						onChange={(event) => setCity(event.target.value)}
+						placeholder="City, if you only serve one area"
+						aria-label="City"
 						autoComplete="off"
 						spellCheck={false}
 					/>

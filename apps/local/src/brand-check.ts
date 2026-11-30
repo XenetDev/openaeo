@@ -1,6 +1,6 @@
 import { type Provider, sameSite, toDomain } from "@openaeo/engine";
 import type { BrandCheckView } from "./api-types";
-import { withLocation } from "./location";
+import { placeOf, userLocationOf, withLocation } from "./location";
 import { type Log, logError } from "./log";
 import type { Project } from "./store/types";
 
@@ -22,7 +22,7 @@ export function brandQuestion(project: Project): string {
 	const site = project.domains[0];
 	return withLocation(
 		`What is "${project.name}"${site ? ` (${site})` : ""} and what does the company do? Who is it for, and what is it known for?`,
-		project.location,
+		placeOf(project),
 	);
 }
 
@@ -102,7 +102,11 @@ export async function runBrandCheck(input: {
 	const asked = await Promise.all(
 		input.providers.map(async (provider) => {
 			try {
-				const answer = await provider.ask(question, { signal, timeoutMs: 180_000 });
+				const answer = await provider.ask(question, {
+					signal,
+					timeoutMs: 180_000,
+					location: userLocationOf(project),
+				});
 				const sources = [...new Set(answer.citations.map((citation) => citation.domain))];
 				return {
 					engine: provider.id as string,

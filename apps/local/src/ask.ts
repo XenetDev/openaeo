@@ -1,5 +1,6 @@
 import type { AskAction, AskTurn } from "./api-types";
 import { API_ENGINES } from "./engine-catalog";
+import { placeOf } from "./location";
 import { buildOpportunities } from "./opportunities";
 import { buildReport, promptStats } from "./report";
 import type { Project, Store } from "./store/types";
@@ -107,7 +108,8 @@ const oneLine = (text: string, max: number) => {
 export async function askContext(store: Store, project: Project): Promise<AskContext> {
 	const facts: string[] = [`Brand: ${project.name}${project.domains.length ? ` (${project.domains.join(", ")})` : ""}`];
 	const quoted: string[] = [];
-	if (project.location) facts.push(`Location of the brand's buyers: ${project.location}`);
+	const place = placeOf(project);
+	if (place) facts.push(`Location of the brand's buyers: ${place}`);
 	const competitors = (await store.competitors.list(project.id)).map((c) => c.name);
 	if (competitors.length) facts.push(`Competitors being tracked: ${competitors.join(", ")}`);
 

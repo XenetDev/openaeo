@@ -1,5 +1,6 @@
 import { type Provider, toDomain } from "@openaeo/engine";
 import type { CompetitorIdea } from "./api-types";
+import { placeOf } from "./location";
 import { type Log, logError } from "./log";
 import type { Project, Store } from "./store/types";
 
@@ -42,7 +43,7 @@ export async function projectCompetitorContext(
 		questions: (await store.prompts.list(project.id)).map((p) => p.text),
 		answers,
 		existing: [...project.aliases, ...known],
-		location: project.location,
+		location: placeOf(project),
 	};
 }
 

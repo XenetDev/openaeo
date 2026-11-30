@@ -29,7 +29,8 @@ export const AnswerSchema = z.object({
 });
 export type Answer = z.infer<typeof AnswerSchema>;
 
-export type AskOptions = { signal?: AbortSignal; timeoutMs?: number };
+export type UserLocation = { country: string; city?: string };
+export type AskOptions = { signal?: AbortSignal; timeoutMs?: number; location?: UserLocation };
 
 export interface Provider {
 	id: EngineId;

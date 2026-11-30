@@ -96,8 +96,8 @@ export const api = {
 		call<AskReply>("POST", `/api/projects/${id}/ask`, body),
 	competitorIdeas: (id: string) =>
 		call<{ competitors: CompetitorIdea[] }>("POST", `/api/projects/${id}/competitor-ideas`),
-	competitorIdeasFor: (name: string, domain?: string, location?: string) =>
-		call<{ competitors: CompetitorIdea[] }>("POST", "/api/competitor-ideas", { name, domain, location }),
+	competitorIdeasFor: (name: string, domain?: string, location?: string, country?: string) =>
+		call<{ competitors: CompetitorIdea[] }>("POST", "/api/competitor-ideas", { name, domain, location, country }),
 	plan: (id: string) => call<PlanView>("GET", `/api/projects/${id}/plan`),
 	setPlanStep: (id: string, step: string, done: boolean) =>
 		call<PlanView>("PUT", `/api/projects/${id}/plan/${encodeURIComponent(step)}`, { done }),

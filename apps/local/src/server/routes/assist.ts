@@ -1,6 +1,7 @@
 import type { AskReply, CompetitorIdea, Suggestions } from "../../api-types";
 import { askContext, buildAskPrompt, splitActions } from "../../ask";
 import { projectCompetitorContext } from "../../competitor-ideas";
+import { placeOf } from "../../location";
 import { buildPlan } from "../../plan";
 import { fallbackPrompts, projectSuggestContext } from "../../suggest";
 import type { ApiDeps } from "../api";
@@ -26,7 +27,7 @@ export function assistRoutes(deps: ApiDeps): Route[] {
 				questions: [],
 				answers: [],
 				existing: [],
-				location: input.location,
+				location: placeOf({ location: input.location ?? "", country: input.country ?? "" }),
 			});
 			return json<{ competitors: CompetitorIdea[] }>({ competitors });
 		}),

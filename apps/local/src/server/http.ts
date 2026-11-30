@@ -16,6 +16,28 @@ export const json = <T>(body: T, status = 200) =>
 		headers: { "content-type": "application/json", "cache-control": "no-store" },
 	});
 
+export function lines<T>(work: (send: (event: T) => void) => Promise<void>, failed: (error: unknown) => T): Response {
+	const encoder = new TextEncoder();
+	const body = new ReadableStream<Uint8Array>({
+		async start(controller) {
+			let open = true;
+			const send = (event: T) => {
+				if (!open) return;
+				try {
+					controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+				} catch {
+					open = false;
+				}
+			};
+			await work(send).catch((error) => send(failed(error)));
+			if (open) controller.close();
+		},
+	});
+	return new Response(body, {
+		headers: { "content-type": "application/x-ndjson", "cache-control": "no-store", "x-accel-buffering": "no" },
+	});
+}
+
 export const notFound = (what: string) => new HttpError(404, `${what} was not found.`);
 
 export async function read<S extends z.ZodType>(request: Request, schema: S): Promise<z.infer<S>> {

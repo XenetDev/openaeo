@@ -10,6 +10,7 @@ import type {
 	RunItem,
 	Source,
 } from "@openaeo/engine";
+import type { ChatTurn } from "../api-types";
 import type { BrandCheck } from "../brand-check";
 import { cleanCountry, cleanLocation } from "../location";
 import { cleanTags } from "../tags";
@@ -25,6 +26,7 @@ import type {
 	Store,
 	StoredAnswer,
 	StoredAudit,
+	StoredChat,
 } from "./types";
 
 export type {
@@ -577,7 +579,53 @@ export function createStore(db: Database) {
 				})),
 	};
 
-	return { projects, competitors, prompts, runs, answers, settings, audits, brandChecks } satisfies Store;
+	type ChatRow = {
+		id: string;
+		project_id: string;
+		title: string;
+		turns: string;
+		created_at: number;
+		updated_at: number;
+	};
+	const toChat = (row: ChatRow): StoredChat => ({
+		id: row.id,
+		projectId: row.project_id,
+		title: row.title,
+		turns: JSON.parse(row.turns) as ChatTurn[],
+		createdAt: row.created_at,
+		updatedAt: row.updated_at,
+	});
+	const chats = {
+		list: (projectId: string, limit: number): Omit<StoredChat, "turns">[] =>
+			db
+				.query<Omit<ChatRow, "turns">, [string, number]>(
+					"SELECT id, project_id, title, created_at, updated_at FROM chat WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?",
+				)
+				.all(projectId, limit)
+				.map((row) => ({
+					id: row.id,
+					projectId: row.project_id,
+					title: row.title,
+					createdAt: row.created_at,
+					updatedAt: row.updated_at,
+				})),
+		get(id: string): StoredChat | null {
+			const row = db.query<ChatRow, [string]>("SELECT * FROM chat WHERE id = ?").get(id);
+			return row ? toChat(row) : null;
+		},
+		save(chat: Pick<StoredChat, "id" | "projectId" | "title" | "turns">): StoredChat {
+			const now = Date.now();
+			db.query(
+				"INSERT INTO chat (id, project_id, title, turns, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, turns = excluded.turns, updated_at = excluded.updated_at",
+			).run(chat.id, chat.projectId, chat.title, JSON.stringify(chat.turns), now, now);
+			return chats.get(chat.id) as StoredChat;
+		},
+		remove(id: string): void {
+			db.query("DELETE FROM chat WHERE id = ?").run(id);
+		},
+	};
+
+	return { projects, competitors, prompts, runs, answers, settings, audits, brandChecks, chats } satisfies Store;
 }
 
 export type SqliteStore = ReturnType<typeof createStore>;

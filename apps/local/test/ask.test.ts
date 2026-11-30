@@ -80,8 +80,18 @@ function api(
 				body: JSON.stringify(body),
 			}),
 		);
-		return { status: response.status, json: (await response.json()) as Record<string, any> };
+		return { status: response.status, json: await bodyOf(response) };
 	};
+}
+
+async function bodyOf(response: Response): Promise<Record<string, any>> {
+	if (!response.headers.get("content-type")?.includes("ndjson")) return (await response.json()) as Record<string, any>;
+	const events = (await response.text())
+		.split("\n")
+		.filter(Boolean)
+		.map((line) => JSON.parse(line) as Record<string, any>);
+	const last = events[events.length - 1] ?? {};
+	return last.type === "reply" ? { ...last.reply, events } : { error: last.message, events };
 }
 
 test("asking returns the model's reply and which engine wrote it", async () => {
@@ -93,7 +103,7 @@ test("asking returns the model's reply and which engine wrote it", async () => {
 		analyst,
 	)(`/api/projects/${project.id}/ask`, { question: "What should I do?", history: [] });
 	expect(result.status).toBe(200);
-	expect(result.json).toEqual({ text: "Get listed on G2.", actions: [], engine: "codex-cli" });
+	expect(result.json).toMatchObject({ text: "Get listed on G2.", actions: [], engine: "codex-cli", calls: 1 });
 	expect(analyst.calls[0]).toContain("Question: What should I do?");
 });
 
@@ -111,8 +121,8 @@ test("an engine failure comes back as a readable error, not a crash", async () =
 		runs,
 		fakeProvider("claude-cli", () => "rate_limited"),
 	)(`/api/projects/${project.id}/ask`, { question: "hi", history: [] });
-	expect(result.status).toBe(502);
-	expect(typeof result.json.error).toBe("string");
+	expect(result.status).toBe(200);
+	expect(result.json.error).toContain("The engine could not answer");
 });
 
 test("an empty question is rejected", async () => {
@@ -274,7 +284,7 @@ test("the ask route adds the host's live facts and returns approved kinds of act
 		}),
 	);
 	expect(response.status).toBe(200);
-	const body = (await response.json()) as { actions: unknown[] };
+	const body = await bodyOf(response);
 	expect(body.actions).toEqual([
 		{ type: "open", page: "settings:mcp", auto: true },
 		{ type: "schedule", value: "weekly" },

@@ -1,7 +1,10 @@
 import type {
+	AskEvent,
 	AskReply,
-	AskTurn,
+	AskStep,
 	AuditView,
+	ChatSummary,
+	ChatView,
 	CompetitorIdea,
 	CompetitorInsightView,
 	EntityView,
@@ -59,6 +62,47 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 	return data;
 }
 
+async function stream(path: string, body: unknown, onStep: (step: AskStep, done: boolean) => void): Promise<AskReply> {
+	let response: Response;
+	try {
+		response = await send(path, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(body),
+		});
+	} catch {
+		throw new ApiError("OpenAEO is not responding. Check that it is still running in your terminal.");
+	}
+	if (!response.ok || !response.body || /application\/json/.test(response.headers.get("content-type") ?? "")) {
+		const data = (await response.json().catch(() => null)) as (Partial<AskReply> & { error?: string }) | null;
+		if (!response.ok || !data || typeof data.text !== "string")
+			throw new ApiError(data?.error ?? "Something went wrong. Try again.", response.status);
+		return { text: data.text, engine: data.engine ?? "", actions: data.actions ?? [], steps: [], calls: 1, chat: "" };
+	}
+	const reader = response.body.getReader();
+	const decoder = new TextDecoder();
+	let rest = "";
+	let reply: AskReply | null = null;
+	const take = (line: string) => {
+		if (!line.trim()) return;
+		const event = JSON.parse(line) as AskEvent;
+		if (event.type === "step") onStep(event.step, event.done);
+		else if (event.type === "reply") reply = event.reply;
+		else throw new ApiError(event.message, 502);
+	};
+	for (;;) {
+		const { done, value } = await reader.read();
+		rest += decoder.decode(value, { stream: !done });
+		const parts = rest.split("\n");
+		rest = parts.pop() ?? "";
+		for (const part of parts) take(part);
+		if (done) break;
+	}
+	take(rest);
+	if (!reply) throw new ApiError("The answer was cut off. Try again.");
+	return reply;
+}
+
 async function download(path: string, fallback: string): Promise<{ name: string; blob: Blob }> {
 	const response = await send(path);
 	if (!response.ok) {
@@ -92,8 +136,14 @@ export const api = {
 	removePrompt: (id: string) => call<Ok>("DELETE", `/api/prompts/${id}`),
 	startRun: (id: string) => call<{ run: RunView }>("POST", `/api/projects/${id}/runs`),
 	cancelRun: (id: string) => call<Ok>("POST", `/api/runs/${id}/cancel`),
-	ask: (id: string, body: { question: string; history: AskTurn[]; engine?: string }) =>
-		call<AskReply>("POST", `/api/projects/${id}/ask`, body),
+	ask: (
+		id: string,
+		body: { question: string; engine?: string; chat?: string },
+		onStep: (step: AskStep, done: boolean) => void,
+	) => stream(`/api/projects/${id}/ask`, body, onStep),
+	chats: (id: string) => call<{ chats: ChatSummary[] }>("GET", `/api/projects/${id}/chats`),
+	chat: (id: string, chat: string) => call<ChatView>("GET", `/api/projects/${id}/chats/${chat}`),
+	removeChat: (id: string, chat: string) => call<Ok>("DELETE", `/api/projects/${id}/chats/${chat}`),
 	competitorIdeas: (id: string) =>
 		call<{ competitors: CompetitorIdea[] }>("POST", `/api/projects/${id}/competitor-ideas`),
 	competitorIdeasFor: (name: string, domain?: string, location?: string, country?: string) =>

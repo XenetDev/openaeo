@@ -176,7 +176,30 @@ export type StateResponse = { projects: ProjectView[]; engines: EngineView[] };
 export type ProjectDetail = { project: ProjectView; competitors: EntityView[]; prompts: PromptView[] };
 export type RunDetail = { run: RunView; answers: AnswerView[] };
 export type LatestAudit = { audit: AuditView | null; findings: FindingView[]; artefacts: ArtefactsView };
-export type AskReply = { text: string; engine: string; actions: AskAction[] };
+export type AskStep = { id: string; label: string; detail?: string; failed?: boolean };
+export type AskReply = {
+	text: string;
+	engine: string;
+	actions: AskAction[];
+	steps: AskStep[];
+	calls: number;
+	chat: string;
+};
+export type AskEvent =
+	| { type: "step"; step: AskStep; done: boolean }
+	| { type: "reply"; reply: AskReply }
+	| { type: "error"; message: string };
+export type ChatTurn = {
+	id: string;
+	role: "user" | "assistant";
+	text: string;
+	engine?: string;
+	actions?: AskAction[];
+	steps?: AskStep[];
+	took?: number;
+};
+export type ChatSummary = { id: string; title: string; updatedAt: number };
+export type ChatView = ChatSummary & { turns: ChatTurn[] };
 export type SettingsResponse = { settings: Record<string, string> };
 
 export type CompetitorInsightView = {

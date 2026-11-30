@@ -1,4 +1,4 @@
-import type { AskAction, EngineView, ProjectView } from "@api";
+import type { AskAction, ChatSummary, EngineView, ProjectView } from "@api";
 import {
 	Add01Icon,
 	AiChat02Icon,
@@ -6,6 +6,8 @@ import {
 	Calendar03Icon,
 	CheckListIcon,
 	CheckmarkCircle02Icon,
+	Clock01Icon,
+	Delete02Icon,
 	News01Icon,
 	PlayIcon,
 	Refresh01Icon,
@@ -23,12 +25,11 @@ import { ApprovalCard } from "@/components/ui/approval-card-clean";
 import { Button } from "@/components/ui/button-clean";
 import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
 import { DropdownMenu } from "@/components/ui/dropdown-menu-clean";
-import { ThinkingState } from "@/components/ui/thinking-state-clean";
 import { toast } from "@/components/ui/toaster-clean";
 import { HOST_PLACES } from "../host";
 import { words } from "../wording";
 import { toAnswerMarkup } from "./answer-markup";
-import { type AskFacts, thinkingSteps } from "./ask-steps";
+import { AskProgress, AskTrail, type LiveStep } from "./ask-progress";
 import { EngineLogo, engineLabel, Page } from "./shared";
 
 export type Turn = {
@@ -40,6 +41,7 @@ export type Turn = {
 	failed?: boolean;
 	took?: number;
 	actions?: AskAction[];
+	steps?: LiveStep[];
 	/** A short status line from the app itself, not an engine answer */
 	note?: boolean;
 };
@@ -47,10 +49,13 @@ export type Turn = {
 type Props = {
 	project: ProjectView;
 	engines: EngineView[];
-	facts: AskFacts;
 	turns: Turn[];
+	chats: ChatSummary[];
+	chatId: string | null;
 	onAsk: (question: string, engine: string) => void;
 	onClear: () => void;
+	onOpenChat: (id: string) => Promise<void>;
+	onRemoveChat: (id: string) => Promise<void>;
 	onAction: (action: AskAction) => unknown;
 	onDecline: (action: AskAction) => void;
 };
@@ -124,7 +129,21 @@ const actionLabel = (action: AskAction) =>
 					? `Track “${action.question}”`
 					: "";
 
-export function AskScreen({ project, engines, facts, turns, onAsk, onClear, onAction, onDecline }: Props) {
+const day = (at: number) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+export function AskScreen({
+	project,
+	engines,
+	turns,
+	chats,
+	chatId,
+	onAsk,
+	onClear,
+	onOpenChat,
+	onRemoveChat,
+	onAction,
+	onDecline,
+}: Props) {
 	const ready = engines.filter((e) => e.available && e.enabled && e.collected !== "interface");
 	const brand = useMemo(() => [project.name, ...project.aliases], [project]);
 	const busy = turns.some((t) => t.pending);
@@ -194,6 +213,13 @@ export function AskScreen({ project, engines, facts, turns, onAsk, onClear, onAc
 		/>
 	);
 	const retry = [...turns].reverse().find((t) => t.role === "user")?.text;
+	const openChat = (id: string) => onOpenChat(id).catch(() => toast.error("That chat could not be opened. Try again."));
+	const removeChat = (id: string) =>
+		onRemoveChat(id).then(
+			() => toast.success("Chat deleted"),
+			() => toast.error("That chat could not be deleted. Try again."),
+		);
+	const others = chats.filter((chat) => chat.id !== chatId);
 
 	return (
 		<Page
@@ -201,9 +227,25 @@ export function AskScreen({ project, engines, facts, turns, onAsk, onClear, onAc
 			title="Ask Aeo"
 			actions={
 				turns.length > 0 && !busy ? (
-					<Button variant="ghost" size="sm" onClick={onClear} icon={<Icon icon={Add01Icon} size={14} />}>
-						New chat
-					</Button>
+					<>
+						{others.length > 0 ? (
+							<DropdownMenu
+								align="end"
+								trigger={({ triggerProps }) => (
+									<Button variant="ghost" size="sm" icon={<Icon icon={Clock01Icon} size={14} />} {...triggerProps}>
+										Past chats
+									</Button>
+								)}
+								items={others.slice(0, 12).map((chat) => ({
+									label: chat.title,
+									onSelect: () => void openChat(chat.id),
+								}))}
+							/>
+						) : null}
+						<Button variant="ghost" size="sm" onClick={onClear} icon={<Icon icon={Add01Icon} size={14} />}>
+							New chat
+						</Button>
+					</>
 				) : undefined
 			}
 		>
@@ -233,7 +275,32 @@ export function AskScreen({ project, engines, facts, turns, onAsk, onClear, onAc
 							icon: s.icon,
 							onSelect: () => onAsk(s.question, picked.current),
 						}))}
-						note={<p className="oa-quiet oa-ask-note">{words.askSource} Chats are not saved.</p>}
+						note={
+							<>
+								<p className="oa-quiet oa-ask-note">{words.askSource} Chats are saved for this brand.</p>
+								{chats.length > 0 ? (
+									<ul className="oa-chats" aria-label="Past chats">
+										<p className="oa-chats-title">Past chats</p>
+										{chats.slice(0, 8).map((chat) => (
+											<li key={chat.id}>
+												<button type="button" className="oa-chats-open" onClick={() => void openChat(chat.id)}>
+													<span>{chat.title}</span>
+													<span>{day(chat.updatedAt)}</span>
+												</button>
+												<button
+													type="button"
+													className="oa-chats-remove"
+													aria-label={`Delete the chat “${chat.title}”`}
+													onClick={() => void removeChat(chat.id)}
+												>
+													<Icon icon={Delete02Icon} size={14} />
+												</button>
+											</li>
+										))}
+									</ul>
+								) : null}
+							</>
+						}
 					/>
 				</div>
 			) : (
@@ -261,16 +328,14 @@ export function AskScreen({ project, engines, facts, turns, onAsk, onClear, onAc
 									) : null}
 								</Card>
 							) : turn.pending ? (
-								<ThinkingState
+								<AskProgress
 									key={turn.id}
-									hold
-									stepMs={900}
-									steps={thinkingSteps(retry ?? "", turn.engine ? engineLabel(engines, turn.engine) : "", facts).map(
-										(label) => ({ kind: "step", label }),
-									)}
+									steps={turn.steps ?? []}
+									engine={turn.engine ? engineLabel(engines, turn.engine) : ""}
 								/>
 							) : (
 								<Fragment key={turn.id}>
+									{turn.steps?.length ? <AskTrail steps={turn.steps} /> : null}
 									<AIAnswer
 										className={turn.note ? "oa-reply oa-reply-note" : "oa-reply"}
 										sources={[]}
@@ -343,7 +408,8 @@ export function AskScreen({ project, engines, facts, turns, onAsk, onClear, onAc
 					<div className="oa-ask-dock">
 						{composer}
 						<p className="oa-quiet oa-ask-note">
-							{words.askBy(engineLabel(engines, last?.engine ?? picked.current))} from your OpenAEO data only.
+							{words.askBy(engineLabel(engines, last?.engine ?? picked.current))} from your OpenAEO data and the pages
+							it reads.
 						</p>
 					</div>
 				</div>

@@ -31,7 +31,8 @@ export async function postJson(o: {
 	fetcher: typeof fetch;
 	url: string;
 	headers: Record<string, string>;
-	body: unknown;
+	method?: "GET";
+	body?: unknown;
 	apiKey: string;
 	opts: AskOptions;
 }): Promise<{ status: number; ok: boolean; json: unknown; redact: (text: string) => string }> {
@@ -42,9 +43,9 @@ export async function postJson(o: {
 	let raw: string;
 	try {
 		response = await o.fetcher(o.url, {
-			method: "POST",
+			method: o.method ?? "POST",
 			headers: { "content-type": "application/json", ...o.headers },
-			body: JSON.stringify(o.body),
+			body: o.method === "GET" ? undefined : JSON.stringify(o.body),
 			signal,
 		});
 		raw = await response.text();
@@ -75,7 +76,7 @@ export async function postLocated(
 export function finish(o: {
 	engine: EngineId;
 	label: string;
-	model: string;
+	model: string | null;
 	text: string;
 	cited: Found[];
 	consulted: Found[];

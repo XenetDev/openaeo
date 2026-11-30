@@ -22,6 +22,7 @@ export type EngineView = {
 	enabled: boolean;
 	api: { name: string; defaultModel: string } | null;
 	collected?: "interface" | "api" | "app";
+	credits?: number;
 };
 export type EntityView = { name: string; aliases: string[]; domains: string[] };
 export type ProjectInput = EntityView & { location?: string; country?: string };
@@ -190,6 +191,7 @@ export type ChatTurn = {
 	engine?: string;
 	actions?: AskAction[];
 	steps?: AskStep[];
+	calls?: number;
 	took?: number;
 };
 export type ChatSummary = { id: string; title: string; updatedAt: number };

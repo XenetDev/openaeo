@@ -60,6 +60,7 @@ export function useAsk(projectId: string | null) {
 						engine: result.engine,
 						actions: result.actions,
 						steps: result.steps,
+						calls: result.calls,
 						took: Math.round((Date.now() - asked) / 100) / 10,
 					});
 					if (result.chat) setChatId(result.chat);

@@ -136,6 +136,7 @@ export function assistRoutes(deps: ApiDeps): Route[] {
 						engine: provider.id,
 						actions: reply.actions,
 						steps,
+						calls: result.calls,
 						took: Math.round((Date.now() - started) / 100) / 10,
 					};
 					const chat = await store.chats.save({

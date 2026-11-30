@@ -51,13 +51,14 @@ export function AskProgress({ steps, engine }: { steps: LiveStep[]; engine: stri
 	);
 }
 
-export function AskTrail({ steps }: { steps: AskStep[] }) {
+export function AskTrail({ steps, note }: { steps: AskStep[]; note?: string }) {
 	const [open, setOpen] = useState(false);
 	if (steps.length === 0) return null;
 	return (
 		<div className="oa-trail">
 			<button type="button" className="oa-trail-toggle" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
 				Worked through {steps.length} {steps.length === 1 ? "step" : "steps"}
+				{note ? ` · ${note}` : ""}
 				<Icon icon={open ? ArrowUp01Icon : ArrowDown01Icon} size={14} />
 			</button>
 			{open ? <Steps steps={steps} /> : null}

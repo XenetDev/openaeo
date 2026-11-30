@@ -42,6 +42,7 @@ export type Turn = {
 	took?: number;
 	actions?: AskAction[];
 	steps?: LiveStep[];
+	calls?: number;
 	/** A short status line from the app itself, not an engine answer */
 	note?: boolean;
 };
@@ -220,6 +221,13 @@ export function AskScreen({
 			() => toast.error("That chat could not be deleted. Try again."),
 		);
 	const others = chats.filter((chat) => chat.id !== chatId);
+	const spent = (turn: Turn) => {
+		if (!turn.calls) return "";
+		const price = engines.find((item) => item.id === turn.engine)?.credits;
+		if (price === undefined) return `${turn.calls} model ${turn.calls === 1 ? "call" : "calls"}`;
+		const used = turn.calls * price;
+		return used === 0 ? "no credits used" : `${used} ${used === 1 ? "credit" : "credits"}`;
+	};
 
 	return (
 		<Page
@@ -335,7 +343,7 @@ export function AskScreen({
 								/>
 							) : (
 								<Fragment key={turn.id}>
-									{turn.steps?.length ? <AskTrail steps={turn.steps} /> : null}
+									{turn.steps?.length ? <AskTrail steps={turn.steps} note={spent(turn)} /> : null}
 									<AIAnswer
 										className={turn.note ? "oa-reply oa-reply-note" : "oa-reply"}
 										sources={[]}

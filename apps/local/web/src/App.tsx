@@ -114,7 +114,8 @@ export function App() {
 					onCancel={project ? () => setCreating(false) : (runtime.leave ?? undefined)}
 					onFindCompetitors={
 						workspace.engineReady
-							? async (name, domain, location) => (await api.competitorIdeasFor(name, domain, location)).competitors
+							? async (name, domain, location, country) =>
+									(await api.competitorIdeasFor(name, domain, location, country)).competitors
 							: undefined
 					}
 					onCreate={(input) => {

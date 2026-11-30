@@ -11,7 +11,7 @@ import type {
 	Source,
 } from "@openaeo/engine";
 import type { BrandCheck } from "../brand-check";
-import { cleanLocation } from "../location";
+import { cleanCountry, cleanLocation } from "../location";
 import { cleanTags } from "../tags";
 import type {
 	AuditStatus,
@@ -64,7 +64,7 @@ type FindingRow = {
 };
 
 type EntityRow = { id: string; name: string; aliases: string; domains: string };
-type ProjectRow = EntityRow & { location: string; created_at: number };
+type ProjectRow = EntityRow & { location: string; country: string; created_at: number };
 type CompetitorRow = EntityRow & { project_id: string };
 type BrandCheckRow = {
 	engine: string;
@@ -128,6 +128,7 @@ const toProject = (r: ProjectRow): Project => ({
 	aliases: list(r.aliases),
 	domains: list(r.domains),
 	location: r.location,
+	country: cleanCountry(r.country),
 	createdAt: r.created_at,
 });
 const toCompetitor = (r: CompetitorRow): Competitor => ({
@@ -208,14 +209,18 @@ export function createStore(db: Database) {
 				aliases: clean(input.aliases),
 				domains: clean(input.domains),
 				location: cleanLocation(input.location ?? ""),
+				country: cleanCountry(input.country ?? ""),
 				createdAt: Date.now(),
 			};
-			db.query("INSERT INTO project (id, name, aliases, domains, location, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(
+			db.query(
+				"INSERT INTO project (id, name, aliases, domains, location, country, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			).run(
 				project.id,
 				project.name,
 				JSON.stringify(project.aliases),
 				JSON.stringify(project.domains),
 				project.location,
+				project.country,
 				project.createdAt,
 			);
 			return project;
@@ -224,12 +229,13 @@ export function createStore(db: Database) {
 			const name = input.name.trim();
 			if (!name) throw new Error("A project needs a name.");
 			db.query(
-				"UPDATE project SET name = ?, aliases = ?, domains = ?, location = COALESCE(?, location) WHERE id = ?",
+				"UPDATE project SET name = ?, aliases = ?, domains = ?, location = COALESCE(?, location), country = COALESCE(?, country) WHERE id = ?",
 			).run(
 				name,
 				JSON.stringify(clean(input.aliases)),
 				JSON.stringify(clean(input.domains)),
 				input.location === undefined ? null : cleanLocation(input.location),
+				input.country === undefined ? null : cleanCountry(input.country),
 				id,
 			);
 			return projects.get(id);

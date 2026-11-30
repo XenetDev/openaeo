@@ -7,6 +7,7 @@ import { brandFrom, OnboardingWebsiteScreen } from "@/components/onboarding-webs
 import { Badge } from "@/components/ui/badge-clean";
 import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
 import { StatCard } from "@/components/ui/stat-card-clean";
+import type { Place } from "../app/place";
 import { runtime } from "../runtime";
 import { words } from "../wording";
 import { EnginesStep, LocationStep, SETUP_STEPS } from "./onboarding-steps";
@@ -19,7 +20,7 @@ type Props = {
 	busy: boolean;
 	onCreate: (project: NewProject) => void;
 	onCancel?: () => void;
-	onFindCompetitors?: (name: string, domain?: string, location?: string) => Promise<CompetitorIdea[]>;
+	onFindCompetitors?: (name: string, domain?: string, location?: string, country?: string) => Promise<CompetitorIdea[]>;
 	onSaveKey: (engineId: string, key: string) => Promise<void>;
 };
 
@@ -124,15 +125,15 @@ export function OnboardingFlow({
 	const [domains, setDomains] = useState<string[]>([]);
 	const [names, setNames] = useState<string[]>([]);
 	const [rivals, setRivals] = useState<string[]>([]);
-	const [location, setLocation] = useState("");
+	const [place, setPlace] = useState<Place>({ country: "", location: "" });
 	const frame = { product: "OpenAEO", email: words.host, steps: SETUP_STEPS, logo: <Mark size={20} /> };
 	const brand = names[0] ?? brandFrom(domains[0]);
 	const [found, setFound] = useState<CompetitorIdea[] | null>(null);
 	const [looking, setLooking] = useState(false);
 	const asked = useRef("");
 	const touched = useRef(false);
-	const look = (name: string, domain: string | undefined, place: string) => {
-		const key = `${name}|${domain ?? ""}|${place}`;
+	const look = (name: string, domain: string | undefined, at: Place) => {
+		const key = `${name}|${domain ?? ""}|${at.country}|${at.location}`;
 		if (!onFindCompetitors || !name || asked.current === key) return;
 		asked.current = key;
 		setFound(null);
@@ -142,7 +143,7 @@ export function OnboardingFlow({
 			setFound(list);
 			setLooking(false);
 		};
-		onFindCompetitors(name, domain, place || undefined).then(settle, () => settle([]));
+		onFindCompetitors(name, domain, at.location || undefined, at.country || undefined).then(settle, () => settle([]));
 	};
 	const prefill = found && found.length > 0 && !touched.current ? found.map((c) => c.name) : [];
 
@@ -153,7 +154,8 @@ export function OnboardingFlow({
 			name: brand || "My brand",
 			aliases: names.slice(1),
 			domains,
-			location,
+			location: place.location,
+			country: place.country,
 			competitors: competitors.slice(0, 50).map((name) => {
 				const site = sites.get(name.toLowerCase());
 				return { name, aliases: [], domains: site ? [site] : [] };
@@ -224,13 +226,13 @@ export function OnboardingFlow({
 			<LocationStep
 				frame={frame}
 				step={3}
-				defaultValue={location}
+				defaultValue={place}
 				onBack={() => setStep(2)}
 				preview={
 					<SetupPreview brand={brand} domains={domains} competitors={[]} engines={engines} nav={nav} groups={groups} />
 				}
 				onContinue={(next) => {
-					setLocation(next);
+					setPlace(next);
 					touched.current = false;
 					look(brand, domains[0], next);
 					setStep(4);

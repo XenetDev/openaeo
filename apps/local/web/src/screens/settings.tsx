@@ -7,9 +7,11 @@ import { Badge } from "@/components/ui/badge-clean";
 import { Button } from "@/components/ui/button-clean";
 import { CodeBlock } from "@/components/ui/code-block-clean";
 import { SegmentedControl } from "@/components/ui/segmented-control-clean";
+import { Select } from "@/components/ui/select-clean";
 import { Switch } from "@/components/ui/switch-clean";
 import { TagInput } from "@/components/ui/tag-input-clean";
 import { TextField } from "@/components/ui/text-field-clean";
+import { COUNTRY_OPTIONS } from "../app/place";
 import { HOST_TABS, openingTab } from "../host";
 import { runtime } from "../runtime";
 import { words } from "../wording";
@@ -211,15 +213,29 @@ export function SettingsScreen({ engines, settings, project, onSave, onSaveProje
 								}
 							/>
 						</label>
+						<div className="ui-sg-row">
+							<span className="ui-sg-label">
+								<b>Country</b>
+								<small>Where your buyers are. Every question is asked as if from there</small>
+							</span>
+							<Select
+								className="ui-sg-field"
+								aria-label="Country"
+								options={COUNTRY_OPTIONS}
+								value={project.country || null}
+								placeholder="Choose a country"
+								onChange={(country) => onSaveProject(entity({ country }), "Country saved")}
+							/>
+						</div>
 						<label className="ui-sg-row">
 							<span className="ui-sg-label">
-								<b>Location</b>
-								<small>Where your buyers are. Every question is asked as if from there</small>
+								<b>City or area</b>
+								<small>Optional. Add it if your buyers are in one place</small>
 							</span>
 							<TextField
 								className="ui-sg-field"
-								aria-label="Location"
-								placeholder="London, United Kingdom"
+								aria-label="City or area"
+								placeholder="London"
 								value={location}
 								maxLength={80}
 								onChange={(e) => setLocation(e.target.value)}

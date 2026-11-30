@@ -934,6 +934,12 @@ body,
 	line-height: 16px;
 }
 
+.oa-ob-place {
+	display: grid;
+	gap: 16px;
+	text-align: left;
+}
+
 .oa-ob-list {
 	display: flex;
 	flex-direction: column;

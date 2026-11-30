@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isCountry } from "../countries";
 import { API_ENGINES, ENGINE_IDS } from "../engine-catalog";
 import { MAX_LOCATION } from "../location";
 
@@ -9,6 +10,11 @@ export const PromptTextSchema = z.string().max(2000);
 export const SCHEDULES = ["off", "daily", "weekly"] as const;
 export const NamesSchema = z.array(z.string().max(MAX_ENTITY_TEXT)).max(50);
 export const LocationSchema = z.string().trim().max(MAX_LOCATION);
+export const CountrySchema = z
+	.string()
+	.trim()
+	.toUpperCase()
+	.refine((code) => code === "" || isCountry(code), "country must be a two-letter country code, such as GB");
 export const PromptTagsSchema = z.array(z.string().max(200)).max(50);
 
 const names = NamesSchema.default([]);
@@ -20,8 +26,9 @@ export const EntitySchema = z.object({
 });
 
 const location = LocationSchema.optional();
+const country = CountrySchema.optional();
 
-export const ProjectSchema = EntitySchema.extend({ location });
+export const ProjectSchema = EntitySchema.extend({ location, country });
 
 export const CreateProjectSchema = ProjectSchema.extend({
 	competitors: z.array(EntitySchema).max(MAX_COMPETITORS).default([]),
@@ -43,6 +50,7 @@ export const CompetitorIdeasSchema = z.object({
 	name: z.string().trim().min(1, "name is required").max(200),
 	domain: z.string().trim().max(300).optional(),
 	location,
+	country,
 });
 export const PlanStepSchema = z.object({ done: z.boolean() });
 export const PatchPromptSchema = z

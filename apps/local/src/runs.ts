@@ -1,6 +1,6 @@
 import { match, type Provider, run as runEngine } from "@openaeo/engine";
 import { runBrandCheck } from "./brand-check";
-import { withLocation } from "./location";
+import { placeOf, userLocationOf, withLocation } from "./location";
 import { type Log, logError } from "./log";
 import { labelSentiment } from "./sentiment";
 import { createSerial } from "./serial";
@@ -43,7 +43,7 @@ export function createRunService(deps: RunServiceDeps) {
 			if (!project) throw new Error("Project was removed.");
 			const competitors = await store.competitors.list(projectId);
 			const prompts = (await store.prompts.list(projectId)).filter((p) => p.active);
-			const asked = prompts.map((p) => ({ id: p.id, text: withLocation(p.text, project.location) }));
+			const asked = prompts.map((p) => ({ id: p.id, text: withLocation(p.text, placeOf(project)) }));
 			const idByText = new Map(asked.map((p) => [p.text, p.id]));
 			const items = runEngine({
 				prompts: asked.map((p) => p.text),
@@ -51,6 +51,7 @@ export function createRunService(deps: RunServiceDeps) {
 				concurrency: deps.concurrency,
 				retries: deps.retries,
 				signal: controller.signal,
+				location: userLocationOf(project),
 			});
 			for await (const item of items) {
 				const matched = item.ok ? match(item.answer, project, competitors) : null;

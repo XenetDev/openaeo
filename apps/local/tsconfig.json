@@ -4,7 +4,8 @@
 		"types": ["bun"],
 		"baseUrl": ".",
 		"paths": {
-			"@/*": ["./web/src/*"]
+			"@/*": ["./web/src/*"],
+			"@api": ["./src/api-types.ts"]
 		}
 	},
 	"include": ["src", "test"]

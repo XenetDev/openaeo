@@ -1,6 +1,14 @@
 import { z } from "zod";
-import { type Answer, type AskOptions, type Provider, ProviderError, type ProviderErrorCode } from "../types";
+import {
+	type Answer,
+	type AskOptions,
+	type Provider,
+	ProviderError,
+	type ProviderErrorCode,
+	type UserLocation,
+} from "../types";
 import { extractUrls } from "../url";
+import { approximate } from "./http";
 import { collectSources } from "./jsonl";
 
 export const OPENAI_DEFAULT_MODEL = "gpt-6.1-terra";
@@ -57,21 +65,31 @@ export function createOpenAI(o: OpenAIOptions): Provider {
 			const timeout = AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 			const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
 
-			let response: Response;
-			let raw: string;
-			try {
-				response = await fetcher(endpoint, {
+			const send = (location?: UserLocation) =>
+				fetcher(endpoint, {
 					method: "POST",
 					headers: { authorization: `Bearer ${o.apiKey}`, "content-type": "application/json" },
 					body: JSON.stringify({
 						model: o.model,
 						input: prompt,
-						tools: [{ type: "web_search", search_context_size: "low" }],
+						tools: [
+							{
+								type: "web_search",
+								search_context_size: "low",
+								...(location ? { user_location: approximate(location) } : {}),
+							},
+						],
 						max_tool_calls: 2,
 						include: ["web_search_call.action.sources"],
 					}),
 					signal,
 				});
+
+			let response: Response;
+			let raw: string;
+			try {
+				response = await send(opts.location);
+				if (opts.location && response.status === 400) response = await send();
 				raw = await response.text();
 			} catch (error) {
 				if (opts.signal?.aborted) fail("timeout", "The OpenAI request was cancelled.");

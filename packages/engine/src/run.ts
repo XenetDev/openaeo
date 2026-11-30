@@ -1,4 +1,11 @@
-import { type Answer, type EngineId, type Provider, ProviderError, type ProviderErrorCode } from "./types";
+import {
+	type Answer,
+	type EngineId,
+	type Provider,
+	ProviderError,
+	type ProviderErrorCode,
+	type UserLocation,
+} from "./types";
 
 export type RunItem = { prompt: string; engine: EngineId } & (
 	| { ok: true; answer: Answer }
@@ -12,6 +19,7 @@ export type RunOptions = {
 	retries?: number;
 	signal?: AbortSignal;
 	timeoutMs?: number;
+	location?: UserLocation;
 };
 
 const RETRYABLE = new Set<ProviderErrorCode>(["rate_limited", "timeout", "failed"]);
@@ -44,7 +52,11 @@ export async function* run(o: RunOptions): AsyncGenerator<RunItem> {
 	async function attempt(prompt: string, provider: Provider): Promise<RunItem> {
 		for (let tries = 0; ; tries += 1) {
 			try {
-				const answer = await provider.ask(prompt, { signal: controller.signal, timeoutMs: o.timeoutMs });
+				const answer = await provider.ask(prompt, {
+					signal: controller.signal,
+					timeoutMs: o.timeoutMs,
+					location: o.location,
+				});
 				return { prompt, engine: provider.id, ok: true, answer };
 			} catch (thrown) {
 				const error = toProviderError(provider.id, thrown);

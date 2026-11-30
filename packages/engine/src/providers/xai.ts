@@ -1,5 +1,5 @@
 import type { Answer, AskOptions, Provider } from "../types";
-import { type ApiOptions, type Found, failWith, finish, list, num, postJson, rec, str } from "./http";
+import { type ApiOptions, approximate, type Found, failWith, finish, list, num, postLocated, rec, str } from "./http";
 
 export const XAI_DEFAULT_MODEL = "grok-4.7";
 
@@ -10,21 +10,21 @@ export function createXai(o: ApiOptions): Provider {
 		id: "xai",
 		async ask(prompt: string, opts: AskOptions = {}): Promise<Answer> {
 			const started = Date.now();
-			const res = await postJson({
+			const res = await postLocated({
 				engine: "xai",
 				label: "xAI",
 				fetcher: o.fetch ?? fetch,
 				url,
 				headers: { authorization: `Bearer ${o.apiKey}` },
-				body: {
+				body: (location) => ({
 					model,
 					input: [{ role: "user", content: prompt }],
-					tools: [{ type: "web_search" }],
+					tools: [{ type: "web_search", ...(location ? { user_location: approximate(location) } : {}) }],
 					max_turns: 1,
 					include: ["no_inline_citations"],
 					stream: false,
 					store: false,
-				},
+				}),
 				apiKey: o.apiKey,
 				opts,
 			});

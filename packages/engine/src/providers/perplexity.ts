@@ -1,5 +1,5 @@
 import type { Answer, AskOptions, Provider } from "../types";
-import { type ApiOptions, type Found, failWith, finish, list, num, postJson, rec, str } from "./http";
+import { type ApiOptions, type Found, failWith, finish, list, num, placed, postLocated, rec, str } from "./http";
 
 export const PERPLEXITY_DEFAULT_MODEL = "perplexity/sonar";
 
@@ -10,13 +10,18 @@ export function createPerplexity(o: ApiOptions): Provider {
 		id: "perplexity",
 		async ask(prompt: string, opts: AskOptions = {}): Promise<Answer> {
 			const started = Date.now();
-			const res = await postJson({
+			const res = await postLocated({
 				engine: "perplexity",
 				label: "Perplexity",
 				fetcher: o.fetch ?? fetch,
 				url,
 				headers: { authorization: `Bearer ${o.apiKey}` },
-				body: { model, input: prompt, tools: [{ type: "web_search" }], stream: false },
+				body: (location) => ({
+					model,
+					input: prompt,
+					tools: [{ type: "web_search", ...(location ? { user_location: placed(location) } : {}) }],
+					stream: false,
+				}),
 				apiKey: o.apiKey,
 				opts,
 			});

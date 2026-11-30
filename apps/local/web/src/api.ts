@@ -1,7 +1,9 @@
 import type {
+	AskAnswer,
 	AskEvent,
 	AskReply,
 	AskStep,
+	AskTurn,
 	AuditView,
 	ChatSummary,
 	ChatView,
@@ -73,11 +75,9 @@ async function stream(path: string, body: unknown, onStep: (step: AskStep, done:
 	} catch {
 		throw new ApiError("OpenAEO is not responding. Check that it is still running in your terminal.");
 	}
-	if (!response.ok || !response.body || /application\/json/.test(response.headers.get("content-type") ?? "")) {
-		const data = (await response.json().catch(() => null)) as (Partial<AskReply> & { error?: string }) | null;
-		if (!response.ok || !data || typeof data.text !== "string")
-			throw new ApiError(data?.error ?? "Something went wrong. Try again.", response.status);
-		return { text: data.text, engine: data.engine ?? "", actions: data.actions ?? [], steps: [], calls: 1, chat: "" };
+	if (!response.ok || !response.body) {
+		const data = (await response.json().catch(() => null)) as { error?: string } | null;
+		throw new ApiError(data?.error ?? "Something went wrong. Try again.", response.status);
 	}
 	const reader = response.body.getReader();
 	const decoder = new TextDecoder();
@@ -113,6 +113,14 @@ async function download(path: string, fallback: string): Promise<{ name: string;
 	return { name, blob: await response.blob() };
 }
 
+type OnStep = (step: AskStep, done: boolean) => void;
+function ask(id: string, body: { question: string; engine?: string; history?: AskTurn[] }): Promise<AskAnswer>;
+function ask(id: string, body: { question: string; engine?: string; chat?: string }, onStep: OnStep): Promise<AskReply>;
+function ask(id: string, body: object, onStep?: OnStep): Promise<AskAnswer | AskReply> {
+	const path = `/api/projects/${id}/ask`;
+	return onStep ? stream(path, { ...body, stream: true }, onStep) : call<AskAnswer>("POST", path, body);
+}
+
 export const api = {
 	state: () => call<StateResponse>("GET", "/api/state"),
 	project: (id: string) => call<ProjectDetail>("GET", `/api/projects/${id}`),
@@ -136,11 +144,7 @@ export const api = {
 	removePrompt: (id: string) => call<Ok>("DELETE", `/api/prompts/${id}`),
 	startRun: (id: string) => call<{ run: RunView }>("POST", `/api/projects/${id}/runs`),
 	cancelRun: (id: string) => call<Ok>("POST", `/api/runs/${id}/cancel`),
-	ask: (
-		id: string,
-		body: { question: string; engine?: string; chat?: string },
-		onStep: (step: AskStep, done: boolean) => void,
-	) => stream(`/api/projects/${id}/ask`, body, onStep),
+	ask,
 	chats: (id: string) => call<{ chats: ChatSummary[] }>("GET", `/api/projects/${id}/chats`),
 	chat: (id: string, chat: string) => call<ChatView>("GET", `/api/projects/${id}/chats/${chat}`),
 	removeChat: (id: string, chat: string) => call<Ok>("DELETE", `/api/projects/${id}/chats/${chat}`),

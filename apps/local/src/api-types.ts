@@ -177,14 +177,8 @@ export type ProjectDetail = { project: ProjectView; competitors: EntityView[]; p
 export type RunDetail = { run: RunView; answers: AnswerView[] };
 export type LatestAudit = { audit: AuditView | null; findings: FindingView[]; artefacts: ArtefactsView };
 export type AskStep = { id: string; label: string; detail?: string; failed?: boolean };
-export type AskReply = {
-	text: string;
-	engine: string;
-	actions: AskAction[];
-	steps: AskStep[];
-	calls: number;
-	chat: string;
-};
+export type AskAnswer = { text: string; engine: string; actions: AskAction[] };
+export type AskReply = AskAnswer & { steps: AskStep[]; calls: number; chat: string };
 export type AskEvent =
 	| { type: "step"; step: AskStep; done: boolean }
 	| { type: "reply"; reply: AskReply }

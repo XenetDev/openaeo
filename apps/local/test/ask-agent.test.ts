@@ -207,7 +207,10 @@ test("asking streams each step as it happens and saves the chat", async () => {
 	const { store, project, runs } = await world();
 	const model = scripted(["[[tool:read|https://acme.example/case-studies]]", "It names no client.\n[[action:audit]]"]);
 	const call = server(store, runs, model);
-	const asked = await call("POST", `/api/projects/${project.id}/ask`, { question: "Does my new page help?" });
+	const asked = await call("POST", `/api/projects/${project.id}/ask`, {
+		question: "Does my new page help?",
+		stream: true,
+	});
 	expect(asked.events.map((event) => [event.type, event.step?.label ?? "", event.done ?? ""])).toEqual([
 		["step", "Loaded your latest run of 2 answers", true],
 		["step", "Reading acme.example/case-studies", false],
@@ -233,10 +236,11 @@ test("a follow-up in a saved chat is given the earlier turns, and the chat keeps
 	const { store, project, runs } = await world();
 	const model = scripted(["First answer.", "Second answer."]);
 	const call = server(store, runs, model);
-	const first = await call("POST", `/api/projects/${project.id}/ask`, { question: "First question?" });
+	const first = await call("POST", `/api/projects/${project.id}/ask`, { question: "First question?", stream: true });
 	const second = await call("POST", `/api/projects/${project.id}/ask`, {
 		question: "And then?",
 		chat: first.json.chat,
+		stream: true,
 	});
 	expect(second.json.chat).toBe(first.json.chat);
 	expect(model.calls[1]).toContain("User: First question?");
@@ -252,8 +256,12 @@ test("a chat from another brand is neither continued nor shown", async () => {
 	const other = seed(store, ["other?"]);
 	const model = scripted(["Answer."]);
 	const call = server(store, runs, model);
-	const mine = await call("POST", `/api/projects/${project.id}/ask`, { question: "Mine?" });
-	const theirs = await call("POST", `/api/projects/${other.id}/ask`, { question: "Theirs?", chat: mine.json.chat });
+	const mine = await call("POST", `/api/projects/${project.id}/ask`, { question: "Mine?", stream: true });
+	const theirs = await call("POST", `/api/projects/${other.id}/ask`, {
+		question: "Theirs?",
+		chat: mine.json.chat,
+		stream: true,
+	});
 	expect(theirs.json.chat).not.toBe(mine.json.chat);
 	expect(model.calls[1]).not.toContain("Mine?");
 	expect((await call("GET", `/api/projects/${other.id}/chats/${mine.json.chat}`)).status).toBe(404);
@@ -268,12 +276,12 @@ test("a failed answer is not saved, and a deleted chat is gone", async () => {
 		runs,
 		fakeProvider("claude-cli", () => "rate_limited"),
 	);
-	const failed = await failing("POST", `/api/projects/${project.id}/ask`, { question: "hi" });
+	const failed = await failing("POST", `/api/projects/${project.id}/ask`, { question: "hi", stream: true });
 	expect(failed.events[failed.events.length - 1]).toMatchObject({ type: "error" });
 	expect((await failing("GET", `/api/projects/${project.id}/chats`)).json.chats).toEqual([]);
 
 	const call = server(store, runs, scripted(["Answer."]));
-	const asked = await call("POST", `/api/projects/${project.id}/ask`, { question: "Keep?" });
+	const asked = await call("POST", `/api/projects/${project.id}/ask`, { question: "Keep?", stream: true });
 	expect((await call("DELETE", `/api/projects/${project.id}/chats/${asked.json.chat}`)).json).toEqual({ ok: true });
 	expect((await call("GET", `/api/projects/${project.id}/chats`)).json.chats).toEqual([]);
 });
@@ -281,9 +289,21 @@ test("a failed answer is not saved, and a deleted chat is gone", async () => {
 test("removing a brand removes its chats", async () => {
 	const { store, project, runs } = await world();
 	const call = server(store, runs, scripted(["Answer."]));
-	const asked = await call("POST", `/api/projects/${project.id}/ask`, { question: "Keep?" });
+	const asked = await call("POST", `/api/projects/${project.id}/ask`, { question: "Keep?", stream: true });
 	await store.projects.remove(project.id);
 	expect(await store.chats.get(asked.json.chat)).toBeNull();
+});
+
+test("without the stream flag the route answers once, as plain JSON, and saves nothing", async () => {
+	const { store, project, runs } = await world();
+	const model = scripted(["One answer."]);
+	const call = server(store, runs, model);
+	const asked = await call("POST", `/api/projects/${project.id}/ask`, { question: "Draft a post", history: [] });
+	expect(asked.events).toEqual([]);
+	expect(asked.json).toEqual({ text: "One answer.", actions: [], engine: "claude-cli" });
+	expect(model.calls.length).toBe(1);
+	expect(model.calls[0]).toContain("Do not search the web");
+	expect((await call("GET", `/api/projects/${project.id}/chats`)).json.chats).toEqual([]);
 });
 
 test("the prompt without lookups is unchanged for callers that only want the old single answer", async () => {

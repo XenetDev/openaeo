@@ -1,4 +1,5 @@
 import type {
+	AskAnswer,
 	AskEvent,
 	AskStep,
 	ChatSummary,
@@ -86,9 +87,6 @@ export function assistRoutes(deps: ApiDeps): Route[] {
 			const input = await read(request, AskSchema);
 			const provider = (await deps.askProvider?.(input.engine)) ?? null;
 			if (!provider) throw new HttpError(503, "No AI engine is ready to answer. Connect one in Settings.");
-			const stored = input.chat ? await chatOf(project.id, input.chat) : null;
-			const earlier = stored?.turns ?? [];
-			const history = earlier.map((turn) => ({ role: turn.role, text: turn.text }));
 			const context = await askContext(store, project);
 			const facts = (await deps.assistant?.facts?.(project).catch(() => [])) ?? [];
 			const plan = await buildPlan(store, project.id);
@@ -99,6 +97,24 @@ export function assistRoutes(deps: ApiDeps): Route[] {
 				steps: plan.steps.filter((step) => !step.done).map((step) => ({ id: step.id, title: step.title })),
 			};
 			const data = { ...context, facts: [...facts, ...context.facts] };
+			if (!input.stream) {
+				try {
+					const answer = await provider.ask(buildAskPrompt(data, input.history, input.question, options), {
+						timeoutMs: 180_000,
+					});
+					return json<AskAnswer>({ ...splitActions(answer.text, options), engine: provider.id });
+				} catch (error) {
+					throw new HttpError(
+						502,
+						error instanceof Error && error.message
+							? `The engine could not answer: ${error.message}`
+							: "The engine could not answer. Try again.",
+					);
+				}
+			}
+			const stored = input.chat ? await chatOf(project.id, input.chat) : null;
+			const earlier = stored?.turns ?? [];
+			const history = earlier.map((turn) => ({ role: turn.role, text: turn.text }));
 			const loaded: AskStep = { id: "0", label: await loadedLabel(project.id) };
 			const started = Date.now();
 			return lines<AskEvent>(

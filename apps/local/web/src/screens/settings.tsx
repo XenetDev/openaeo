@@ -18,7 +18,7 @@ import { words } from "../wording";
 
 const BRAND_TAB = "brand";
 const COLLECTED = {
-	interface: "Real interface, via DataForSEO",
+	interface: words.collectedInterface,
 	api: "API",
 	app: "Your signed-in app",
 } as const;

@@ -309,6 +309,8 @@ export type AppShellProps = {
   defaultPanelOpen?: boolean;
   /** Starts with the sidebar folded to its icons (desktop) – for screens that want the room, e.g. a chat with charts */
   defaultCollapsed?: boolean;
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   /** Width of the right work area in px, like sidebarWidth – on screens wider than 1440px the default and max grow in proportion */
   panelWidth?: { default?: number; min?: number; max?: number };
   /** "inset": the page as a rounded panel on the gray page; "flat": edge to edge, split by a hairline. Without it,
@@ -352,6 +354,8 @@ export function AppShell({
   back,
   defaultPanelOpen = true,
   defaultCollapsed = false,
+  collapsed: collapsedProp,
+  onCollapsedChange,
   panelWidth,
   header,
   sideCards = true,
@@ -365,7 +369,13 @@ export function AppShell({
   typedCommand,
 }: AppShellProps) {
   const [news, setNews] = useState(2);
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const [ownCollapsed, setOwnCollapsed] = useState(defaultCollapsed);
+  const collapsed = collapsedProp ?? ownCollapsed;
+  const setCollapsed = (next: boolean | ((was: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(collapsed) : next;
+    setOwnCollapsed(value);
+    onCollapsedChange?.(value);
+  };
   const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
   const side = { default: 272, min: 220, max: 380, ...sidebarWidth };
   const base = { default: 360, min: 280, max: 560, ...panelWidth };

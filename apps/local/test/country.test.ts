@@ -247,3 +247,23 @@ test("the setup step will not continue without a country", () => {
 	expect(placeChosen("GB", "  Greater   London ")).toEqual({ country: "GB", location: "Greater London" });
 	expect(placeChosen("NG", "")).toEqual({ country: "NG", location: "" });
 });
+
+test("a run and the brand check ask an engine that takes the location itself without the place sentence", async () => {
+	const store = freshStore();
+	const seeded = seed(store, ["best crm?"]);
+	const project = store.projects.update(seeded.id, { ...seeded, location: "", country: "NG" });
+	if (!project) throw new Error("missing project");
+
+	const engine = located();
+	engine.provider.localizes = true;
+	const runs = createRunService({ store, providers: () => [engine.provider] });
+	await runs.wait((await runs.start(project.id)).id);
+	expect(engine.seen).toEqual([{ prompt: "best crm?", location: { country: "NG" } }]);
+
+	const checked = located();
+	checked.provider.localizes = true;
+	await runBrandCheck({ providers: [checked.provider], judge: checked.provider, project });
+	expect(checked.seen[0]?.prompt).toBe(brandQuestion(project, true));
+	expect(checked.seen[0]?.prompt).not.toContain("I am in");
+	expect(checked.seen[0]?.location).toEqual({ country: "NG" });
+});

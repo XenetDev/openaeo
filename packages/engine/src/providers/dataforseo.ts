@@ -168,6 +168,7 @@ function create(surface: Surface, o: DataForSeoOptions): Provider {
 
 	return {
 		id: surface.engine,
+		localizes: true,
 		async ask(prompt: string, opts: AskOptions = {}): Promise<Answer> {
 			const started = Date.now();
 			const keyword = prompt

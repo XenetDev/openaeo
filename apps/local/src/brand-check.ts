@@ -18,12 +18,10 @@ const UNKNOWN: Analysis = { knows: null, summary: null, confusedWith: [], concer
 
 const siteOf = (domain: string) => toDomain(/^https?:\/\//i.test(domain) ? domain : `https://${domain}`);
 
-export function brandQuestion(project: Project): string {
+export function brandQuestion(project: Project, localized = false): string {
 	const site = project.domains[0];
-	return withLocation(
-		`What is "${project.name}"${site ? ` (${site})` : ""} and what does the company do? Who is it for, and what is it known for?`,
-		placeOf(project),
-	);
+	const question = `What is "${project.name}"${site ? ` (${site})` : ""} and what does the company do? Who is it for, and what is it known for?`;
+	return localized ? question : withLocation(question, placeOf(project));
 }
 
 const strings = (value: unknown): string[] =>
@@ -96,16 +94,16 @@ export async function runBrandCheck(input: {
 }): Promise<BrandCheck[]> {
 	const { project, signal } = input;
 	const log = input.log ?? logError;
-	const question = brandQuestion(project);
+	const location = userLocationOf(project);
 	const sites = project.domains.map(siteOf).filter((site): site is string => site !== null);
 
 	const asked = await Promise.all(
 		input.providers.map(async (provider) => {
 			try {
-				const answer = await provider.ask(question, {
+				const answer = await provider.ask(brandQuestion(project, Boolean(provider.localizes && location)), {
 					signal,
 					timeoutMs: 180_000,
-					location: userLocationOf(project),
+					location,
 				});
 				const sources = [...new Set(answer.citations.map((citation) => citation.domain))];
 				return {

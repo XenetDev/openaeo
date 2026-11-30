@@ -43,6 +43,7 @@ export type AskOptions = { signal?: AbortSignal; timeoutMs?: number; location?: 
 
 export interface Provider {
 	id: EngineId;
+	localizes?: boolean;
 	ask(prompt: string, opts?: AskOptions): Promise<Answer>;
 }
 

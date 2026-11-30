@@ -177,3 +177,22 @@ test("a concurrency below one is treated as one", async () => {
 	const p = provider("claude-cli");
 	expect((await collect(run({ prompts: ["a", "b"], providers: [p.p], concurrency: 0 }))).length).toBe(2);
 });
+
+test("an engine that takes the location itself is asked the plain question", async () => {
+	const api = provider("anthropic");
+	const collector = provider("openai");
+	collector.p.localizes = true;
+	const phrase = (prompt: string) => `${prompt}\n\nI am in the United Kingdom.`;
+
+	const located = await collect(
+		run({ prompts: ["best crm?"], providers: [api.p, collector.p], location: { country: "GB" }, phrase }),
+	);
+	expect(api.calls).toEqual(["best crm?\n\nI am in the United Kingdom."]);
+	expect(collector.calls).toEqual(["best crm?"]);
+	expect(located.map((item) => item.prompt)).toEqual(["best crm?", "best crm?"]);
+
+	const unplaced = provider("openai");
+	unplaced.p.localizes = true;
+	await collect(run({ prompts: ["best crm?"], providers: [unplaced.p], phrase }));
+	expect(unplaced.calls).toEqual(["best crm?\n\nI am in the United Kingdom."]);
+});

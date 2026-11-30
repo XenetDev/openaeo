@@ -44,10 +44,11 @@ export function createRunService(deps: RunServiceDeps) {
 			if (!project) throw new Error("Project was removed.");
 			const competitors = await store.competitors.list(projectId);
 			const prompts = (await store.prompts.list(projectId)).filter((p) => p.active);
-			const asked = prompts.map((p) => ({ id: p.id, text: withLocation(p.text, placeOf(project)) }));
-			const idByText = new Map(asked.map((p) => [p.text, p.id]));
+			const place = placeOf(project);
+			const idByText = new Map(prompts.map((p) => [p.text, p.id]));
 			const items = runEngine({
-				prompts: asked.map((p) => p.text),
+				prompts: prompts.map((p) => p.text),
+				phrase: (text) => withLocation(text, place),
 				providers,
 				concurrency: deps.concurrency,
 				retries: deps.retries,

@@ -23,6 +23,7 @@ export type EngineView = {
 	api: { name: string; defaultModel: string } | null;
 	collected?: "interface" | "api" | "app";
 	credits?: number;
+	writes?: boolean;
 };
 export type EntityView = { name: string; aliases: string[]; domains: string[] };
 export type ProjectInput = EntityView & { location?: string; country?: string };

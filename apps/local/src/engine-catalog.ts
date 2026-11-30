@@ -18,6 +18,7 @@ export type EngineStatus = {
 	api: { name: string; defaultModel: string } | null;
 	collected: Collected;
 	credits?: number;
+	writes?: boolean;
 };
 
 export const DATAFORSEO_KEY = "dataforseo.apiKey";

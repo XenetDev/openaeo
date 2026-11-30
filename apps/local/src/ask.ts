@@ -243,8 +243,8 @@ export function buildAskPrompt(
 			: "Answer the user's question using only the data and the guide below. Do not search the web and do not invent figures, features, prices or steps.",
 		...(lookups && !lookups.last
 			? [
-					`Before answering you may look things up. To do that, reply with only tool lines, at most 3, and no other text. Each is exactly one of: ${TOOL_GUIDE.join("; ")}.`,
-					"Look something up when the question needs detail the data below does not hold. Always read a link the user gives before judging it. Do not ask for the same thing twice. What you looked up appears under Looked up. When you have enough, write the answer and say what you read when it matters.",
+					`You can look things up before answering. To do that, make your whole reply tool lines, at most 3, with no other text, and you will be asked again with the results. Each line is exactly one of: ${TOOL_GUIDE.join("; ")}.`,
+					"Do not ask for the same thing twice. What you looked up appears under Looked up. When you have enough, write the answer and say what you read when it matters.",
 				]
 			: []),
 		...(lookups?.last ? ["You cannot look anything else up now. Write the answer from what you have."] : []),
@@ -254,7 +254,9 @@ export function buildAskPrompt(
 		"Always write at least one sentence of your own, even when the answer is only a button.",
 		'If the user asks to be taken to a place ("take me to", "open", "go to"), use [[action:go|place]] in place of open: the app opens it straight away. Use it at most once, and only when they asked.',
 		`Places: ${places}.`,
-		"If the data and guide cannot answer the question, say so and say what to do in OpenAEO to find out (add questions on Prompts, press Run now, or run an Audit).",
+		lookups && !lookups.last
+			? "The data below is a summary: it holds only short excerpts of a few answers. When the user asks for something it does not hold, such as the full wording of an answer, the pages an answer cited, detail on a competitor or the audit's fixes, look it up before you answer. Only say you cannot answer when a lookup has come back without it; then say what to do in OpenAEO to find out (add questions on Prompts, press Run now, or run an Audit)."
+			: "If the data and guide cannot answer the question, say so and say what to do in OpenAEO to find out (add questions on Prompts, press Run now, or run an Audit).",
 		"",
 		"How OpenAEO works, for when the user asks what to do or where to find something:",
 		...(options.guide ?? GUIDE).map((line) => `- ${line}`),
@@ -280,6 +282,11 @@ export function buildAskPrompt(
 				]
 			: []),
 		"",
+		...(lookups && !lookups.last
+			? [
+					"If answering well needs something that is not above, reply now with tool lines only. Otherwise write the answer.",
+				]
+			: []),
 		`Question: ${oneLine(question, 2000)}`,
 	].join("\n");
 }

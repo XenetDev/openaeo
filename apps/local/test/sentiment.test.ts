@@ -123,3 +123,22 @@ test("an existing database gains the sentiment column", async () => {
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("a separate judge does the labelling, so the engines that answered are not asked again", async () => {
+	const store = freshStore();
+	const project = seed(store, ["q1"]);
+	const collector = fakeProvider("openai", () => "Pipedrive is great.");
+	const judge = fakeProvider("claude-cli", () => '{"1":"positive"}');
+	const runs = createRunService({
+		store,
+		providers: () => [collector.provider],
+		judge: () => judge.provider,
+		sentiment: true,
+	});
+	const run = await runs.wait((await runs.start(project.id)).id);
+
+	expect(run.status).toBe("done");
+	expect(store.answers.listByRun(run.id)[0]?.sentiment).toBe("positive");
+	expect(collector.calls).toEqual(["q1"]);
+	expect(judge.calls.filter((prompt) => prompt.includes("Classify")).length).toBe(1);
+});

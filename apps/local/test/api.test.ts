@@ -13,7 +13,7 @@ function setup(opts: { delayMs?: number; log?: Log } = {}) {
 	const claude = fakeProvider("claude-cli", () => "Pipedrive is best, HubSpot second.", opts.delayMs ?? 0);
 	const runs = createRunService({ store, providers: () => [claude.provider] });
 	const engines = (): EngineStatus[] => [
-		{ id: "claude-cli", label: "Claude", available: true, reason: null, enabled: true, api: null },
+		{ id: "claude-cli", label: "Claude", available: true, reason: null, enabled: true, api: null, collected: "app" },
 	];
 	const assets = (path: string) =>
 		path === "/index.html"
@@ -224,6 +224,22 @@ test("settings never return a full API key", async () => {
 	expect(store.settings.get("openai.apiKey")).toBeNull();
 	expect((await call("PUT", "/api/settings", { "not.allowed": "x" })).status).toBe(400);
 	expect((await call("PUT", "/api/settings", { schedule: "hourly" })).status).toBe(400);
+});
+
+test("a DataForSEO key is saved, masked and removed like any other key", async () => {
+	const { call, store } = setup();
+	const saved = await call("PUT", "/api/settings", {
+		"dataforseo.apiKey": "bG9naW46cGFzc3dvcmQxMjM0",
+		"engine.google_ai_mode.enabled": "false",
+	});
+	expect(saved.status).toBe(200);
+	expect(saved.text).not.toContain("bG9naW46cGFzc3dvcmQxMjM0");
+	expect(saved.json.settings["dataforseo.apiKey"]).toBe("••••MjM0");
+	expect(store.settings.get("engine.google_ai_mode.enabled")).toBe("false");
+	await call("PUT", "/api/settings", { "dataforseo.apiKey": "••••MjM0" });
+	expect(store.settings.get("dataforseo.apiKey")).toBe("bG9naW46cGFzc3dvcmQxMjM0");
+	await call("PUT", "/api/settings", { "dataforseo.apiKey": "" });
+	expect(store.settings.get("dataforseo.apiKey")).toBeNull();
 });
 
 test("non-api paths serve the app with the token and safe headers", async () => {

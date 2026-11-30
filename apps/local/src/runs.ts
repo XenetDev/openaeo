@@ -21,6 +21,7 @@ export class RunError extends Error {
 export type RunServiceDeps = {
 	store: Store;
 	providers: () => Awaitable<Provider[]>;
+	judge?: () => Awaitable<Provider | null>;
 	concurrency?: number;
 	retries?: number;
 	sentiment?: boolean;
@@ -58,7 +59,7 @@ export function createRunService(deps: RunServiceDeps) {
 				await store.answers.save(runId, idByText.get(item.prompt) ?? "", item, matched);
 				await store.runs.increment(runId);
 			}
-			const judge = providers[0];
+			const judge = deps.judge ? await deps.judge() : providers[0];
 			if (deps.sentiment && judge && !controller.signal.aborted) {
 				const mentioned = (await store.answers.listByRun(runId)).filter(
 					(a) => a.errorCode === null && a.brandRank !== null,

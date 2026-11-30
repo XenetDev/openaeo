@@ -8,7 +8,7 @@ import { auditOnce, HELP, parseArgs, runOnce } from "./cli";
 import { suggestCompetitors } from "./competitor-ideas";
 import { createSiteDescriber } from "./describe-site";
 import { embedded } from "./embedded";
-import { buildProviders, detectEngines } from "./engines";
+import { buildAssistants, buildProviders, detectEngines } from "./engines";
 import { createInstallPing } from "./install-ping";
 import { dataDir, dbPath } from "./paths";
 import { createRunService } from "./runs";
@@ -45,10 +45,11 @@ const get = createSafeFetch({
 });
 const audits = createAuditService({ store, get });
 const engineDeps = { store, which: (bin: string) => Bun.which(bin) };
-const firstProvider = async () => (await buildProviders(engineDeps))[0] ?? null;
+const firstProvider = async () => (await buildAssistants(engineDeps))[0] ?? null;
 const runs = createRunService({
 	store,
 	providers: () => buildProviders(engineDeps),
+	judge: firstProvider,
 	sentiment: true,
 	brandCheck: true,
 });
@@ -126,7 +127,7 @@ const server = listen({
 			describeSite: createSiteDescriber(get),
 			competitorIdeas: async (context) => suggestCompetitors(await firstProvider(), context),
 			askProvider: async (engine) =>
-				(await buildProviders(engineDeps)).find((p) => p.id === engine) ?? (await firstProvider()),
+				(await buildAssistants(engineDeps)).find((p) => p.id === engine) ?? (await firstProvider()),
 		}),
 });
 if (!server) {

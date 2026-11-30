@@ -96,8 +96,8 @@ const GUIDE = [
 	"Sources page: the sites engines cite most; getting mentioned on those is how a brand gets named. Competitors page: add rivals and compare how often each is named. Under the table, Why they get named shows, for any competitor, the questions they are named for, what the engines said about them, the sites cited in those answers and their own pages that were cited.",
 	"Audit page: reads up to 25 pages of a website without AI and lists what stops AI engines reading or quoting it, with a fix for each.",
 	"OpenAEO never edits a website. On the Audit page the user copies a fix brief and pastes it into Claude Code or Codex inside their website's code, or connects the agent once (commands are on the Audit page and in Settings) so it can fetch reports and the brief itself.",
-	`Settings: turn engines on or off, add an API key (${API_ENGINES.map((api) => api.name).join(", ")}), edit the brand's names and websites, and set the location its buyers are in (every question is then asked as someone there would).`,
-	"Engines are Claude and ChatGPT (through Codex) on the user's own subscriptions, plus any provider the user has added an API key for. Results are what those tools answer, which can differ from the consumer apps.",
+	`Settings: turn engines on or off, add an API key (${API_ENGINES.map((api) => api.name).join(", ")}) or a DataForSEO key (it collects ChatGPT and Gemini answers from the real interfaces and adds Google AI Mode), edit the brand's names and websites, and set the location its buyers are in (every question is then asked as someone there would).`,
+	"Engines are Claude and ChatGPT (through Codex) on the user's own subscriptions, plus any provider the user has added an API key for. Results are what those tools answer, which can differ from the consumer apps. With a DataForSEO key, ChatGPT and Gemini answers are collected from their real web interfaces (logged out, not personalised) and Google AI Mode is added.",
 ];
 const pct = (value: number) => `${Math.round((Number.isFinite(value) ? value : 0) * 100)}%`;
 const oneLine = (text: string, max: number) => {

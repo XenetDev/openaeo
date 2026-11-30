@@ -1,6 +1,8 @@
 import type { EngineView } from "@api";
+import { AiSearch02Icon } from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 import { css as pageCss } from "@/components/analytics";
+import { Icon } from "@/components/app-shell";
 import { GeminiLogo, GrokLogo, PerplexityLogo } from "@/components/engine-logos";
 import { Avatar } from "@/components/ui/avatar-clean";
 import { ChatGPTLogo, ClaudeLogo } from "@/components/ui/chat-composer-clean";
@@ -113,6 +115,7 @@ const ENGINE_LOGOS: Record<string, ReactNode> = {
 	xai: <GrokLogo />,
 	gemini: <GeminiLogo />,
 	perplexity: <PerplexityLogo />,
+	google_ai_mode: <Icon icon={AiSearch02Icon} size={16} />,
 };
 
 export function EngineLogo({ engine, label, size = 16 }: { engine: string; label: string; size?: number }) {

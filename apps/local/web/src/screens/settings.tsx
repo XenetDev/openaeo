@@ -17,6 +17,11 @@ import { runtime } from "../runtime";
 import { words } from "../wording";
 
 const BRAND_TAB = "brand";
+const COLLECTED = {
+	interface: "Real interface, via DataForSEO",
+	api: "API",
+	app: "Your signed-in app",
+} as const;
 
 type Props = {
 	engines: EngineView[];
@@ -33,7 +38,7 @@ function ApiRow({
 	savedModel,
 	onSave,
 }: {
-	api: { id: string; name: string; model: string };
+	api: { id: string; name: string; model: string; note?: string };
 	savedKey: string;
 	savedModel: string;
 	onSave: (next: Record<string, string>, message: string) => void;
@@ -45,7 +50,7 @@ function ApiRow({
 			<span className="ui-sg-label">
 				<b>{api.name}</b>
 				<small>
-					{savedKey ? "Key saved" : "No key"} · model {savedModel || api.model}
+					{savedKey ? "Key saved" : "No key"} · {api.note ?? `model ${savedModel || api.model}`}
 				</small>
 			</span>
 			<span className="oa-key-fields">
@@ -62,18 +67,20 @@ function ApiRow({
 						onSave({ [`${api.id}.apiKey`]: key }, key ? `${api.name} key saved` : `${api.name} key removed`)
 					}
 				/>
-				<TextField
-					aria-label={`${api.name} model`}
-					value={model}
-					placeholder={api.model}
-					autoComplete="off"
-					spellCheck={false}
-					onChange={(e) => setModel(e.target.value)}
-					onBlur={() =>
-						model !== savedModel &&
-						onSave({ [`${api.id}.model`]: model }, model ? `${api.name} model saved` : `${api.name} model reset`)
-					}
-				/>
+				{api.model ? (
+					<TextField
+						aria-label={`${api.name} model`}
+						value={model}
+						placeholder={api.model}
+						autoComplete="off"
+						spellCheck={false}
+						onChange={(e) => setModel(e.target.value)}
+						onBlur={() =>
+							model !== savedModel &&
+							onSave({ [`${api.id}.model`]: model }, model ? `${api.name} model saved` : `${api.name} model reset`)
+						}
+					/>
+				) : null}
 			</span>
 		</div>
 	);
@@ -127,7 +134,13 @@ export function SettingsScreen({ engines, settings, project, onSave, onSaveProje
 								<div key={engine.id} className="ui-sg-row">
 									<span className="ui-sg-label">
 										<b>{engine.label}</b>
-										<small>{engine.reason ?? (engine.enabled ? "Asked in every run" : "Skipped in runs")}</small>
+										<small>
+											{engine.reason ??
+												[
+													engine.enabled ? "Asked in every run" : "Skipped in runs",
+													...(engine.collected ? [COLLECTED[engine.collected]] : []),
+												].join(" · ")}
+										</small>
 									</span>
 									<span className="ui-sg-control">
 										{engine.available ? null : <Badge tone="warning">Unavailable</Badge>}
@@ -170,6 +183,17 @@ export function SettingsScreen({ engines, settings, project, onSave, onSaveProje
 											onSave={onSave}
 										/>
 									))}
+								<ApiRow
+									api={{
+										id: "dataforseo",
+										name: "DataForSEO",
+										model: "",
+										note: "ChatGPT, Gemini and Google AI Mode from the real interfaces",
+									}}
+									savedKey={settings["dataforseo.apiKey"] ?? ""}
+									savedModel=""
+									onSave={onSave}
+								/>
 							</section>
 
 							<header className="ui-sg-head">

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button-clean";
 import { Select } from "@/components/ui/select-clean";
 import { Spinner } from "@/components/ui/spinner-clean";
 import { TextField } from "@/components/ui/text-field-clean";
-import { browserLocales, COUNTRY_OPTIONS, guessCountry, type Place, placeChosen } from "../app/place";
+import { browserPlace, COUNTRY_OPTIONS, guessCountry, type Place, placeChosen } from "../app/place";
 import { runtime } from "../runtime";
 import { words } from "../wording";
 import { EngineLogo } from "./shared";
@@ -141,7 +141,11 @@ export function LocationStep({
 	onBack: () => void;
 	onContinue: (place: Place) => void;
 }) {
-	const [country, setCountry] = useState(() => defaultValue.country || guessCountry(browserLocales()));
+	const [country, setCountry] = useState(() => {
+		if (defaultValue.country) return defaultValue.country;
+		const { timeZone, locales } = browserPlace();
+		return guessCountry(timeZone, locales);
+	});
 	const [city, setCity] = useState(defaultValue.location);
 	const [missing, setMissing] = useState(false);
 	const select = useRef<HTMLButtonElement>(null);

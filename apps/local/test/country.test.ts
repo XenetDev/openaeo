@@ -233,13 +233,15 @@ test("an agent can set and read a brand's country", async () => {
 	expect(store.projects.list().find((p) => p.name === "Acme Studio")?.country).toBe("PT");
 });
 
-test("the setup step guesses a country from the browser and will not continue without one", () => {
-	expect(guessCountry(["en-GB", "en"])).toBe("GB");
-	expect(guessCountry(["en", "fr-FR"])).toBe("FR");
-	expect(guessCountry(["en"])).toBe("");
-	expect(guessCountry(["not a locale", "es-419"])).toBe("");
-	expect(guessCountry([])).toBe("");
+test("the country guess follows the time zone, not the browser language", () => {
+	expect(guessCountry("Africa/Johannesburg", ["en-US", "en"])).toBe("ZA");
+	expect(guessCountry("America/New_York", ["en-GB"])).toBe("US");
+	expect(guessCountry("Europe/London", ["en-US"])).toBe("GB");
+	expect(guessCountry("Not/AZone", ["en-GB"])).toBe("");
+	expect(guessCountry("", [])).toBe("");
+});
 
+test("the setup step will not continue without a country", () => {
 	expect(placeChosen("", "London")).toBeNull();
 	expect(placeChosen("ZZ", "")).toBeNull();
 	expect(placeChosen("GB", "  Greater   London ")).toEqual({ country: "GB", location: "Greater London" });

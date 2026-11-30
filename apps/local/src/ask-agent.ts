@@ -233,6 +233,13 @@ export function askTools(store: Store, project: Project, readPage: ReadPage): Re
 	};
 }
 
+const LINK = /https?:\/\/[^\s<>"')\]]+/gi;
+
+export const linksIn = (question: string): AskTool[] =>
+	[...new Set((question.match(LINK) ?? []).map((url) => url.replace(/[.,;:!?]+$/, "")))]
+		.slice(0, 2)
+		.map((url) => ({ name: "read", arg: url }));
+
 export type AskProgress = (step: AskStep, done: boolean) => void;
 
 export async function runAsk(o: {
@@ -241,10 +248,28 @@ export async function runAsk(o: {
 	tools: Record<string, Tool>;
 	onStep?: AskProgress;
 	maxCalls?: number;
+	first?: AskTool[];
 }): Promise<{ text: string; steps: AskStep[]; calls: number }> {
 	const found: Lookup[] = [];
 	const steps: AskStep[] = [];
 	const limit = o.maxCalls ?? MAX_CALLS;
+	const look = async (tool: AskTool, round: number) => {
+		const spec = o.tools[tool.name] as Tool;
+		const step: AskStep = { id: `${round}-${steps.length}`, label: spec.label(tool.arg) };
+		o.onStep?.(step, false);
+		const result = await spec.run(tool.arg).then(
+			(value): Found => value,
+			(error): Found => {
+				const message = error instanceof Error && error.message ? error.message : "That could not be looked up.";
+				return { detail: message, text: `Could not be looked up: ${message}`, failed: true };
+			},
+		);
+		const finished: AskStep = { ...step, detail: result.detail, ...(result.failed ? { failed: true } : {}) };
+		steps.push(finished);
+		found.push({ tool, label: step.label, ...result });
+		o.onStep?.(finished, true);
+	};
+	for (const tool of (o.first ?? []).filter((item) => o.tools[item.name])) await look(tool, 0);
 	for (let call = 1; ; call++) {
 		const last = call >= limit;
 		const answer = await o.provider.ask(o.prompt(found, last), { timeoutMs: 180_000 });
@@ -261,21 +286,6 @@ export async function runAsk(o: {
 			if (!text) throw new Error("The engine did not write an answer.");
 			return { text, steps, calls: call };
 		}
-		for (const tool of fresh) {
-			const spec = o.tools[tool.name] as Tool;
-			const step: AskStep = { id: `${call}-${steps.length}`, label: spec.label(tool.arg) };
-			o.onStep?.(step, false);
-			const result = await spec.run(tool.arg).then(
-				(value): Found => value,
-				(error): Found => {
-					const message = error instanceof Error && error.message ? error.message : "That could not be looked up.";
-					return { detail: message, text: `Could not be looked up: ${message}`, failed: true };
-				},
-			);
-			const finished: AskStep = { ...step, detail: result.detail, ...(result.failed ? { failed: true } : {}) };
-			steps.push(finished);
-			found.push({ tool, label: step.label, ...result });
-			o.onStep?.(finished, true);
-		}
+		for (const tool of fresh) await look(tool, call);
 	}
 }

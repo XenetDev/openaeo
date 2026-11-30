@@ -10,7 +10,7 @@ import type {
 	Suggestions,
 } from "../../api-types";
 import { askContext, buildAskPrompt, splitActions } from "../../ask";
-import { askTools, createPageReader, runAsk } from "../../ask-agent";
+import { askTools, createPageReader, linksIn, runAsk } from "../../ask-agent";
 import { projectCompetitorContext } from "../../competitor-ideas";
 import { placeOf } from "../../location";
 import { buildPlan } from "../../plan";
@@ -125,6 +125,7 @@ export function assistRoutes(deps: ApiDeps): Route[] {
 						tools: askTools(store, project, deps.readPage ?? readPage),
 						prompt: (found, last) => buildAskPrompt(data, history, input.question, options, { found, last }),
 						onStep: (step, done) => send({ type: "step", step, done }),
+						first: linksIn(input.question),
 					});
 					const reply = splitActions(result.text, options);
 					const steps = [loaded, ...result.steps];

@@ -44,7 +44,7 @@ export function EnginesStep({
 	const [keys, setKeys] = useState<Record<string, string>>({});
 	const [saving, setSaving] = useState<string | null>(null);
 	const subscriptions = engines.filter((e) => isSubscription(e.id));
-	const apis = engines.filter((e) => !isSubscription(e.id));
+	const apis = engines.filter((e) => !isSubscription(e.id) && (e.api || e.available));
 	const ready = engines.filter((e) => e.available && e.enabled).length;
 
 	return (

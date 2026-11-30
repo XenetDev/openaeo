@@ -1,0 +1,513 @@
+{
+	"chatgpt": {
+		"version": "0.1.20261117",
+		"status_code": 20000,
+		"status_message": "Ok.",
+		"time": "19.6998 sec.",
+		"cost": 0.004,
+		"tasks_count": 1,
+		"tasks_error": 0,
+		"tasks": [
+			{
+				"id": "11301823-3341-0629-0000-9f7a37891ab3",
+				"status_code": 20000,
+				"status_message": "Ok.",
+				"time": "19.5340 sec.",
+				"cost": 0.004,
+				"result_count": 1,
+				"path": [
+					"v3",
+					"ai_optimization",
+					"chat_gpt"
+				],
+				"data": {
+					"api": "ai_optimization",
+					"function": "live",
+					"se": "chat_gpt",
+					"language_code": "en",
+					"location_code": 2840,
+					"keyword": "What is the best software for tracking brand visibility in AI-generated answers?",
+					"device": "desktop",
+					"os": "windows"
+				},
+				"result": [
+					{
+						"keyword": "What is the best software for tracking brand visibility in AI-generated answers?",
+						"location_code": 2840,
+						"language_code": "en",
+						"model": "gpt-6",
+						"check_url": "https://chatgpt.com/?prompt=What%20is%20the%20best%20software%20for%20tracking%20brand%20visibility%20in%20AI-generated%20answers%3F",
+						"datetime": "2026-11-30 18:23:37 +00:00",
+						"markdown": "The best software for tracking brand visibility in AI-generated answers is **Peec AI for most marketing teams**, with **Profound** as my recommendation for enterprise-level brand intelligence.\n\nThis category is commonly called **AI Visibility Tracking, Answer Engine Optimization (AEO), or Generative Engine Optimization (GEO)**\\.\n\nThese platforms help you understand whether AI tools recommend your ",
+						"search_results": [
+							{
+								"type": "chatgpt_search_result",
+								"url": "https://www.measure.co/blog/best-ai-search-visibility-tools",
+								"domain": "www.measure.co",
+								"title": "15 Best AI Search Visibility Tools (2026): Compared & Priced",
+								"description": null,
+								"breadcrumb": "www.measure.co"
+							},
+							{
+								"type": "chatgpt_search_result",
+								"url": "https://technologyadvice.com/blog/information-technology/ai-software/best-ai-search-monitoring-tools/",
+								"domain": "technologyadvice.com",
+								"title": "Best AI search monitoring tools for 2026 | TechnologyAdvice",
+								"description": null,
+								"breadcrumb": "technologyadvice.com"
+							},
+							{
+								"type": "chatgpt_search_result",
+								"url": "https://digitaltatva.com/best-ai-visibility-tools/",
+								"domain": "digitaltatva.com",
+								"title": "Best AI Visibility Tools in 2026: Prices and Features",
+								"description": null,
+								"breadcrumb": "digitaltatva.com"
+							}
+						],
+						"sources": [
+							{
+								"type": "chat_gpt_source",
+								"title": "Peec AI",
+								"snippet": null,
+								"domain": "peec.ai",
+								"url": "https://peec.ai/",
+								"thumbnail": null,
+								"source_name": null,
+								"publication_date": null,
+								"markdown": "[Peec AI](https://peec.ai/)"
+							},
+							{
+								"type": "chat_gpt_source",
+								"title": "Profound",
+								"snippet": null,
+								"domain": "www.tryprofound.com",
+								"url": "https://www.tryprofound.com/",
+								"thumbnail": null,
+								"source_name": null,
+								"publication_date": null,
+								"markdown": "[Profound](https://www.tryprofound.com/)"
+							},
+							{
+								"type": "chat_gpt_source",
+								"title": "Otterly.AI",
+								"snippet": null,
+								"domain": "otterly.ai",
+								"url": "https://otterly.ai/",
+								"thumbnail": null,
+								"source_name": null,
+								"publication_date": null,
+								"markdown": "[Otterly.AI](https://otterly.ai/)"
+							}
+						],
+						"fan_out_queries": [
+							"best AI search visibility tracking software brand monitoring ChatGPT Perplexity Google AI Overviews 2026 comparison Profound Peec Otterly Scrunch Semrush"
+						],
+						"brand_entities": [
+							{
+								"type": "chat_gpt_brand_entity",
+								"title": "AI search visibility and GEO analytics platform",
+								"category": "software",
+								"markdown": "Peec AI",
+								"urls": null
+							},
+							{
+								"type": "chat_gpt_brand_entity",
+								"title": "Enterprise AI search visibility analytics platform",
+								"category": "software",
+								"markdown": "Profound",
+								"urls": null
+							},
+							{
+								"type": "chat_gpt_brand_entity",
+								"title": "AI search monitoring and GEO optimization software",
+								"category": "software",
+								"markdown": "Otterly.AI",
+								"urls": null
+							}
+						],
+						"se_results_count": 0,
+						"item_types": [
+							"chat_gpt_text",
+							"chat_gpt_images",
+							"chat_gpt_table"
+						],
+						"items_count": 13,
+						"items": [
+							{
+								"type": "chat_gpt_text",
+								"rank_group": 1,
+								"rank_absolute": 1,
+								"markdown": "The best software for tracking brand visibility in AI-generated answers is **Peec AI for most marketing teams**, with **Profound** as my recommendation for enterprise-level brand intelligence.\n\nThis category is commonly called **AI Visibility Tracking, Answer Engine Optimization (AEO), or Generative Engine Optimization (GEO)**\\.\n\nThese platforms help you understand whether AI tools recommend your ",
+								"sources": null,
+								"brand_entities": null
+							},
+							{
+								"type": "chat_gpt_images",
+								"rank_group": 1,
+								"rank_absolute": 2,
+								"markdown": "![Peec AI: $21 Million Series A Raised To Expand Its AI Search Marketing Platform](https://images.openai.com/static-rsc-4/9zQEQZEl0Snu1OGK9-tmFxO8_NC7xieetaoyMe3jrLD8ScxOY9ljSg-QzT6ooGz0VzBUmgaoNs9ZNfrEkr7VZm4c60QIGMPWQO9jv0rDTwLlfqsydAc-v6lvgZIEC8qRlwCXP7Jm9RGrUQCn7OgRdtpyGu31nD3LR0rh-3IiLHpk7syvXu5iH8J-myygTWz4?purpose=fullsize)",
+								"items": [
+									{
+										"type": "chat_gpt_images_element",
+										"url": "https://pulse2.com/peec-ai-21-million-series-a-raised-to-expand-its-ai-search-marketing-platform/",
+										"alt": "Peec AI: $21 Million Series A Raised To Expand Its AI Search Marketing Platform",
+										"image_url": "https://images.openai.com/static-rsc-4/9zQEQZEl0Snu1OGK9-tmFxO8_NC7xieetaoyMe3jrLD8ScxOY9ljSg-QzT6ooGz0VzBUmgaoNs9ZNfrEkr7VZm4c60QIGMPWQO9jv0rDTwLlfqsydAc-v6lvgZIEC8qRlwCXP7Jm9RGrUQCn7OgRdtpyGu31nD3LR0rh-3IiLHpk7syvXu5iH8J-myygTWz4?purpose=fullsize",
+										"markdown": "![Peec AI: $21 Million Series A Raised To Expand Its AI Search Marketing Platform](https://images.openai.com/static-rsc-4/9zQEQZEl0Snu1OGK9-tmFxO8_NC7xieetaoyMe3jrLD8ScxOY9ljSg-QzT6ooGz0VzBUmgaoNs9ZNfrEkr7VZm4c60QIGMPWQO9jv0rDTwLlfqsydAc-v6lvgZIEC8qRlwCXP7Jm9RGrUQCn7OgRdtpyGu31nD3LR0rh-3IiLHpk7syvXu5iH8J-myygTWz4?purpose=fullsize)"
+									}
+								]
+							},
+							{
+								"type": "chat_gpt_text",
+								"rank_group": 2,
+								"rank_absolute": 3,
+								"markdown": "\n\n**1\\. Peec AI**\n\n(Best overall for marketing teams)\n\n- Tracks visibility across ChatGPT, Perplexity, Gemini and Google AI.\n- Measures share of voice against competitors.\n- Tracks citations and the sources AI systems reference.\n- Provides prompt-level visibility reporting.\n\nWebsite: [Peec AI](https://peec.ai/)\n\n---\n\n",
+								"sources": [
+									{
+										"type": "chat_gpt_source",
+										"title": "Peec AI",
+										"snippet": null,
+										"domain": "peec.ai",
+										"url": "https://peec.ai/",
+										"thumbnail": null,
+										"source_name": null,
+										"publication_date": null,
+										"markdown": "[Peec AI](https://peec.ai/)"
+									}
+								],
+								"brand_entities": [
+									{
+										"type": "chat_gpt_brand_entity",
+										"title": "AI search visibility and GEO analytics platform",
+										"category": "software",
+										"markdown": "Peec AI",
+										"urls": null
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+	"gemini": {
+		"version": "0.1.20261117",
+		"status_code": 20000,
+		"status_message": "Ok.",
+		"time": "28.0785 sec.",
+		"cost": 0.004,
+		"tasks_count": 1,
+		"tasks_error": 0,
+		"tasks": [
+			{
+				"id": "11301823-3341-0629-0000-8faafc6478c7",
+				"status_code": 20000,
+				"status_message": "Ok.",
+				"time": "27.9622 sec.",
+				"cost": 0.004,
+				"result_count": 1,
+				"path": [
+					"v3",
+					"ai_optimization",
+					"gemini"
+				],
+				"data": {
+					"api": "ai_optimization",
+					"function": "live",
+					"se": "gemini",
+					"language_code": "en",
+					"location_code": 2840,
+					"keyword": "How can I monitor what ChatGPT, Claude, and other AI engines say about my business?",
+					"device": "desktop",
+					"os": "windows"
+				},
+				"result": [
+					{
+						"keyword": "How can I monitor what ChatGPT, Claude, and other AI engines say about my business?",
+						"location_code": 2840,
+						"language_code": "en",
+						"model": "4 Hydrogen",
+						"datetime": "2026-11-30 18:23:46 +00:00",
+						"markdown": "You can monitor what AI engines (ChatGPT, Claude, Gemini, Perplexity) say about your business by combining regular manual prompt audits with automated **Generative Engine Optimization (GEO)** tracking tools.[keywordly.ai](https://keywordly.ai/features/llm-visibility#:~:text=Ranking%20change%20alerts.%20ROI%20measurement%20tools.%20BUILD,appear%20inside%20AI-generated%20answers.%20*%20GEO%20Optimiz",
+						"sources": [
+							{
+								"type": "gemini_source",
+								"title": "Monitor Your Brand Across ChatGPT, Claude, Gemini & Perplexity",
+								"snippet": "Ranking change alerts. ROI measurement tools. BUILD VISIBILITY ON GOOGLE \nAND AI ENGINES Discover SEO Content Workflow and AI Visibility features * \nAI Brand Visi...",
+								"domain": "keywordly.ai",
+								"url": "https://keywordly.ai/features/llm-visibility#:~:text=Ranking%20change%20alerts.%20ROI%20measurement%20tools.%20BUILD,appear%20inside%20AI-generated%20answers.%20*%20GEO%20Optimization.",
+								"thumbnail": "https://encrypted-tbn2.gstatic.com/favicon-tbn?q=tbn%3AANd9GcS3T3rtRaWbBQMFOXhTChMTHGELO8hlKXlB3E0xsIEN5eQ8-WKJQcGaDGl27AGh9IA3Ls0T7ft2MKBruLQuwLP0abzjX6nG_w",
+								"source_name": "Keywordly",
+								"publication_date": null,
+								"markdown": "You can monitor what AI engines (ChatGPT, Claude, Gemini, Perplexity) say about your business by combining regular manual prompt audits with automated **Generative Engine Optimization (GEO)** tracking tools."
+							},
+							{
+								"type": "gemini_source",
+								"title": "Top 12 Tools to Monitor and Manage Brand Reputation on ChatGPT",
+								"snippet": "It not only tracks mentions but also analyzes prompt volumes, source \ncitations, and provides actionable plans to improve AI presence. This makes \nit ideal for br...",
+								"domain": "rocketblue.ai",
+								"url": "https://rocketblue.ai/articles/top-12-tools-to-monitor-and-manage-brand-reputation-on-chatgpt-and-ai-platforms-in-2026/#:~:text=It%20not%20only%20tracks%20mentions%20but%20also,misinformation%20or%20outdated%20info%20in%20AI%20outputs.",
+								"thumbnail": "https://encrypted-tbn1.gstatic.com/favicon-tbn?q=tbn%3AANd9GcSwfWGsLq9nlFQYIB4OrhyKuB3KctGFrD-DfFjs709LTum0z_JkdzoC7KbJNI8YLUw05quE-QLWWqMPZi7kaMC_yUD2Yq37dM4",
+								"source_name": "rocketblue",
+								"publication_date": null,
+								"markdown": "Because AI answers are probabilistic and vary by user context, effective monitoring tracks three core metrics: **presence** (do you appear?), **framing** (is the sentiment and factual description accurate?), and **citations** (which websites is the AI pulling from?)."
+							},
+							{
+								"type": "gemini_source",
+								"title": "How to check what AI says about your business (and fix what you find)",
+								"snippet": "Use a private or logged-out session where you can, because these tools \npersonalise, and you want what a stranger sees, not what your own history \nproduces. Run t...",
+								"domain": "fleek.marketing",
+								"url": "https://fleek.marketing/search-engine-optimisation-seo/check-what-ai-says-about-your-business#:~:text=Use%20a%20private%20or%20logged-out%20session%20where,do%20people%20say%20about%20%5Byour%20business%20name%5D%3F%E2%80%9D",
+								"thumbnail": "https://encrypted-tbn3.gstatic.com/favicon-tbn?q=tbn%3AANd9GcThv-xj0xjRsEwabyW4TRqknFsXaQpXVyjhJv12NTlNWy2fUEzL92wBOMgrC2tEpAHjWofiQE3fQRmHOZV7t-i4uSZqKyVgaR8mTA",
+								"source_name": "Fleek Marketing",
+								"publication_date": null,
+								"markdown": "Always use **logged-out or incognito sessions** with memory/personalization turned off so the models do not tailor answers to your own browsing history."
+							}
+						],
+						"se_results_count": 0,
+						"item_types": [
+							"gemini_text",
+							"gemini_table"
+						],
+						"items_count": 15,
+						"items": [
+							{
+								"type": "gemini_text",
+								"rank_group": 1,
+								"rank_absolute": 1,
+								"markdown": "You can monitor what AI engines (ChatGPT, Claude, Gemini, Perplexity) say about your business by combining regular manual prompt audits with automated **Generative Engine Optimization (GEO)** tracking tools.[keywordly.ai](https://keywordly.ai/features/llm-visibility#:~:text=Ranking%20change%20alerts.%20ROI%20measurement%20tools.%20BUILD,appear%20inside%20AI-generated%20answers.%20*%20GEO%20Optimiz",
+								"original_text": "You can monitor what AI engines (ChatGPT, Claude, Gemini, Perplexity) say about your business by combining regular manual prompt audits with automated Generative Engine Optimization (GEO) tracking tools. Because AI answers are probabilistic and vary by user context, effective monitoring tracks three core metrics: presence (do you appear?), framing (is the sentiment and factual description accurate",
+								"sources": [
+									{
+										"type": "gemini_source",
+										"title": "Monitor Your Brand Across ChatGPT, Claude, Gemini & Perplexity",
+										"snippet": "Ranking change alerts. ROI measurement tools. BUILD VISIBILITY ON GOOGLE \nAND AI ENGINES Discover SEO Content Workflow and AI Visibility features * \nAI Brand Visi...",
+										"domain": "keywordly.ai",
+										"url": "https://keywordly.ai/features/llm-visibility#:~:text=Ranking%20change%20alerts.%20ROI%20measurement%20tools.%20BUILD,appear%20inside%20AI-generated%20answers.%20*%20GEO%20Optimization.",
+										"thumbnail": "https://encrypted-tbn2.gstatic.com/favicon-tbn?q=tbn%3AANd9GcS3T3rtRaWbBQMFOXhTChMTHGELO8hlKXlB3E0xsIEN5eQ8-WKJQcGaDGl27AGh9IA3Ls0T7ft2MKBruLQuwLP0abzjX6nG_w",
+										"source_name": "Keywordly",
+										"publication_date": null,
+										"markdown": "You can monitor what AI engines (ChatGPT, Claude, Gemini, Perplexity) say about your business by combining regular manual prompt audits with automated **Generative Engine Optimization (GEO)** tracking tools."
+									},
+									{
+										"type": "gemini_source",
+										"title": "Top 12 Tools to Monitor and Manage Brand Reputation on ChatGPT",
+										"snippet": "It not only tracks mentions but also analyzes prompt volumes, source \ncitations, and provides actionable plans to improve AI presence. This makes \nit ideal for br...",
+										"domain": "rocketblue.ai",
+										"url": "https://rocketblue.ai/articles/top-12-tools-to-monitor-and-manage-brand-reputation-on-chatgpt-and-ai-platforms-in-2026/#:~:text=It%20not%20only%20tracks%20mentions%20but%20also,misinformation%20or%20outdated%20info%20in%20AI%20outputs.",
+										"thumbnail": "https://encrypted-tbn1.gstatic.com/favicon-tbn?q=tbn%3AANd9GcSwfWGsLq9nlFQYIB4OrhyKuB3KctGFrD-DfFjs709LTum0z_JkdzoC7KbJNI8YLUw05quE-QLWWqMPZi7kaMC_yUD2Yq37dM4",
+										"source_name": "rocketblue",
+										"publication_date": null,
+										"markdown": "Because AI answers are probabilistic and vary by user context, effective monitoring tracks three core metrics: **presence** (do you appear?), **framing** (is the sentiment and factual description accurate?), and **citations** (which websites is the AI pulling from?)."
+									}
+								]
+							},
+							{
+								"type": "gemini_text",
+								"rank_group": 2,
+								"rank_absolute": 2,
+								"markdown": "### 1. Run a Manual Baseline Audit (Free)",
+								"original_text": "1. Run a Manual Baseline Audit (Free)",
+								"sources": null
+							},
+							{
+								"type": "gemini_text",
+								"rank_group": 3,
+								"rank_absolute": 3,
+								"markdown": "Before paying for software, run a standardized set of 15\u201320 prompts monthly across ChatGPT, Claude, Perplexity, and Gemini. Always use **logged-out or incognito sessions** with memory/personalization turned off so the models do not tailor answers to your own browsing history.[fleek.marketing](https://fleek.marketing/search-engine-optimisation-seo/check-what-ai-says-about-your-business#:~:text=Use%",
+								"original_text": "Before paying for software, run a standardized set of 15\u201320 prompts monthly across ChatGPT, Claude, Perplexity, and Gemini. Always use logged-out or incognito sessions with memory/personalization turned off so the models do not tailor answers to your own browsing history.",
+								"sources": [
+									{
+										"type": "gemini_source",
+										"title": "How to check what AI says about your business (and fix what you find)",
+										"snippet": "Use a private or logged-out session where you can, because these tools \npersonalise, and you want what a stranger sees, not what your own history \nproduces. Run t...",
+										"domain": "fleek.marketing",
+										"url": "https://fleek.marketing/search-engine-optimisation-seo/check-what-ai-says-about-your-business#:~:text=Use%20a%20private%20or%20logged-out%20session%20where,do%20people%20say%20about%20%5Byour%20business%20name%5D%3F%E2%80%9D",
+										"thumbnail": "https://encrypted-tbn3.gstatic.com/favicon-tbn?q=tbn%3AANd9GcThv-xj0xjRsEwabyW4TRqknFsXaQpXVyjhJv12NTlNWy2fUEzL92wBOMgrC2tEpAHjWofiQE3fQRmHOZV7t-i4uSZqKyVgaR8mTA",
+										"source_name": "Fleek Marketing",
+										"publication_date": null,
+										"markdown": "Always use **logged-out or incognito sessions** with memory/personalization turned off so the models do not tailor answers to your own browsing history."
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+	"aiMode": {
+		"version": "0.1.20261117",
+		"status_code": 20000,
+		"status_message": "Ok.",
+		"time": "9.9417 sec.",
+		"cost": 0.004,
+		"tasks_count": 1,
+		"tasks_error": 0,
+		"tasks": [
+			{
+				"id": "11301823-3341-0139-0000-0238c96ca645",
+				"status_code": 20000,
+				"status_message": "Ok.",
+				"time": "9.8626 sec.",
+				"cost": 0.004,
+				"result_count": 1,
+				"path": [
+					"v3",
+					"serp",
+					"google"
+				],
+				"data": {
+					"api": "serp",
+					"function": "live",
+					"se": "google",
+					"se_type": "ai_mode",
+					"language_code": "en",
+					"location_code": 2840,
+					"keyword": "What is the best software for tracking brand visibility in AI-generated answers?",
+					"device": "desktop",
+					"os": "windows"
+				},
+				"result": [
+					{
+						"keyword": "What is the best software for tracking brand visibility in AI-generated answers?",
+						"type": "ai_mode",
+						"se_domain": "google.com",
+						"location_code": 2840,
+						"language_code": "en",
+						"check_url": "https://www.google.com/search?q=What%20is%20the%20best%20software%20for%20tracking%20brand%20visibility%20in%20AI-generated%20answers%3F&hl=en&gl=US&udm=50&uule=w+CAIQIFISCQs2MuSEtepUEUK33kOSuTsc",
+						"datetime": "2026-11-30 18:23:54 +00:00",
+						"spell": null,
+						"refinement_chips": null,
+						"item_types": [
+							"ai_overview"
+						],
+						"se_results_count": 0,
+						"items_count": 1,
+						"items": [
+							{
+								"type": "ai_overview",
+								"rank_group": 1,
+								"rank_absolute": 1,
+								"page": 1,
+								"position": "left",
+								"xpath": "/html[1]/body[1]/div[2]/div[1]/div[9]/div[1]/section[1]/div[1]/div[1]/div[4]/div[5]/div[1]/div[1]/div[1]/div[3]",
+								"markdown": "Tracking how your brand appears across Generative Engine Optimization (GEO) and AI search platforms (like ` [Highlight start] ChatGPT, Perplexity, and Google AI Overviews [Highlight end] ` ) depends heavily on your team size, budget, and existing tech stack.[[1]](https://business.adobe.com/products/brand-visibility.html)[[2]](https://zapier.com/blog/best-ai-visibility-tool/)\n\nAccording to evaluati",
+								"items": [
+									{
+										"type": "ai_overview_element",
+										"position": "left",
+										"title": null,
+										"text": "Tracking how your brand appears across Generative Engine Optimization (GEO) and AI search platforms (like  [Highlight start] ChatGPT, Perplexity, and Google AI Overviews [Highlight end] ) depends heavily on your team size, budget, and existing tech stack.",
+										"markdown": "Tracking how your brand appears across Generative Engine Optimization (GEO) and AI search platforms (like ` [Highlight start] ChatGPT, Perplexity, and Google AI Overviews [Highlight end] ` ) depends heavily on your team size, budget, and existing tech stack.[[1]](https://business.adobe.com/products/brand-visibility.html)[[2]](https://zapier.com/blog/best-ai-visibility-tool/)",
+										"links": null,
+										"images": null,
+										"references": [
+											{
+												"type": "ai_overview_reference",
+												"position": "left",
+												"source": "Adobe for Business",
+												"domain": "business.adobe.com",
+												"url": "https://business.adobe.com/products/brand-visibility.html",
+												"title": "Adobe Brand Visibility | AI Search Optimization & GEO",
+												"text": "Track mentions, citations, sentiment, and share of voice across ChatGPT, Google AI Mode, Perplexity, and more. Trace findings back..."
+											},
+											{
+												"type": "ai_overview_reference",
+												"position": "left",
+												"source": "Zapier",
+												"domain": "zapier.com",
+												"url": "https://zapier.com/blog/best-ai-visibility-tool/",
+												"title": "The 9 best AI visibility tools in 2026 - Zapier",
+												"text": "The best AI visibility tools. OtterlyAI for affordability. Peec AI for smart suggestions. ZipTie for deep analysis and reporting. ..."
+											}
+										]
+									},
+									{
+										"type": "ai_overview_element",
+										"position": "left",
+										"title": null,
+										"text": "According to evaluations on Zapier and enterprise platforms, the top software choices break down by use case:",
+										"markdown": "According to evaluations on [Zapier](https://zapier.com/blog/best-ai-visibility-tool/) and enterprise platforms, the top software choices break down by use case:[[1]](https://zapier.com/blog/best-ai-visibility-tool/)",
+										"links": [
+											{
+												"type": "link_element",
+												"title": "Zapier",
+												"description": null,
+												"url": "https://zapier.com/blog/best-ai-visibility-tool/",
+												"domain": "zapier.com"
+											}
+										],
+										"images": null,
+										"references": [
+											{
+												"type": "ai_overview_reference",
+												"position": "left",
+												"source": "Zapier",
+												"domain": "zapier.com",
+												"url": "https://zapier.com/blog/best-ai-visibility-tool/",
+												"title": "The 9 best AI visibility tools in 2026 - Zapier",
+												"text": "Ahrefs Brand Radar for existing Ahrefs users. Clearscope for content creators. Yext Scout for local tracking"
+											}
+										]
+									},
+									{
+										"type": "ai_overview_element",
+										"position": "left",
+										"title": "Top AI Brand Visibility Tools",
+										"text": "OtterlyAI \u2014 Best for Affordability Why it stands out: A great entry-level tool if you want straightforward tracking of how often your brand is mentioned, cited, and recommended in AI models without breaking the bank. Peec AI \u2014 Best for Smart Suggestions & Agencies Why it stands out: Features \"Pitch Projects\" to help win new business with client-ready AI visibility reports, automated prompt suggest",
+										"markdown": "1. **OtterlyAI** \u2014 *Best for Affordability* \n\t- **Why it stands out:** A great entry-level tool if you want straightforward tracking of how often your brand is mentioned, cited, and recommended in AI models without breaking the bank.[[1]](https://zapier.com/blog/best-ai-visibility-tool/)\n2. **Peec AI** \u2014 *Best for Smart Suggestions & Agencies* \n\t- **Why it stands out:** Features \"Pitch Projects\" t",
+										"links": null,
+										"images": null,
+										"references": [
+											{
+												"type": "ai_overview_reference",
+												"position": "left",
+												"source": "Zapier",
+												"domain": "zapier.com",
+												"url": "https://zapier.com/blog/best-ai-visibility-tool/",
+												"title": "The 9 best AI visibility tools in 2026 - Zapier",
+												"text": "Ahrefs Brand Radar for existing Ahrefs users. Clearscope for content creators. Yext Scout for local tracking"
+											},
+											{
+												"type": "ai_overview_reference",
+												"position": "left",
+												"source": "Adobe for Business",
+												"domain": "business.adobe.com",
+												"url": "https://business.adobe.com/products/brand-visibility.html",
+												"title": "Adobe Brand Visibility | AI Search Optimization & GEO",
+												"text": "Track mentions, citations, sentiment, and share of voice across ChatGPT, Google AI Mode, Perplexity, and more. Trace findings back to the prompts, answers, and sou..."
+											}
+										]
+									}
+								],
+								"references": [
+									{
+										"type": "ai_overview_reference",
+										"position": "right",
+										"source": "Adobe for Business",
+										"domain": "business.adobe.com",
+										"url": "https://business.adobe.com/products/brand-visibility.html",
+										"title": "Adobe Brand Visibility | AI Search Optimization & GEO",
+										"text": "Track mentions, citations, sentiment, and share of voice across ChatGPT, Google AI Mode, Perplexity, and more. Trace findings back to the prompts, answers, and sou..."
+									},
+									{
+										"type": "ai_overview_reference",
+										"position": "right",
+										"source": "Zapier",
+										"domain": "zapier.com",
+										"url": "https://zapier.com/blog/best-ai-visibility-tool/",
+										"title": "The 9 best AI visibility tools in 2026 - Zapier",
+										"text": "Ahrefs Brand Radar for existing Ahrefs users. Clearscope for content creators. Yext Scout for local tracking"
+									}
+								],
+								"rectangle": null
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+}

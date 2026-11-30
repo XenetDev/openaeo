@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isCountry } from "../countries";
-import { API_ENGINES, ENGINE_IDS } from "../engine-catalog";
+import { API_ENGINES, DATAFORSEO_KEY, ENGINE_IDS } from "../engine-catalog";
 import { MAX_LOCATION } from "../location";
 
 export const MAX_ENTITY_TEXT = 200;
@@ -70,6 +70,7 @@ export const SettingsSchema = z
 				[`${id}.model`, model],
 			]),
 		),
+		[DATAFORSEO_KEY]: z.string().trim().max(400),
 		"claude.model": model,
 		"codex.model": model,
 		schedule: z.enum(SCHEDULES),
@@ -78,5 +79,5 @@ export const SettingsSchema = z
 	.partial()
 	.strict();
 
-export const SECRET_SETTINGS = new Set(API_IDS.map((id) => `${id}.apiKey`));
+export const SECRET_SETTINGS = new Set([...API_IDS.map((id) => `${id}.apiKey`), DATAFORSEO_KEY]);
 export const MASK = "••••";

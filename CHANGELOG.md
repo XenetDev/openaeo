@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Answers from the real interfaces: with a DataForSEO key, ChatGPT and Gemini answers are collected from their web interfaces instead of their APIs, and Google AI Mode is a new engine. Optional, about $0.004 per answer paid to DataForSEO. Without a key nothing changes
+- Settings shows how each engine's answers are collected
+- Brands have a country, required during setup, with an optional city. The country is guessed from the computer's time zone
+- ChatGPT, Claude, Grok and Perplexity are told the brand's country and city on their web search, as well as in the question. Gemini's API has no such setting
+- Agents can set a brand's country through `create_brand` and `update_brand`
+
 ## 0.1.0
 
 First public release.

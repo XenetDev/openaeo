@@ -8,6 +8,12 @@ export * from "./match";
 export { ANTHROPIC_DEFAULT_MODEL, createAnthropic } from "./providers/anthropic";
 export * from "./providers/claude-parse";
 export * from "./providers/codex-parse";
+export {
+	createChatGptInterface,
+	createGeminiInterface,
+	createGoogleAiMode,
+	type DataForSeoOptions,
+} from "./providers/dataforseo";
 export { createGemini, GEMINI_DEFAULT_MODEL } from "./providers/gemini";
 export * from "./providers/openai";
 export { createPerplexity, PERPLEXITY_DEFAULT_MODEL } from "./providers/perplexity";

@@ -7,6 +7,8 @@ import {
 	XAI_DEFAULT_MODEL,
 } from "@openaeo/engine";
 
+export type Collected = "interface" | "api" | "app";
+
 export type EngineStatus = {
 	id: EngineId;
 	label: string;
@@ -14,7 +16,10 @@ export type EngineStatus = {
 	reason: string | null;
 	enabled: boolean;
 	api: { name: string; defaultModel: string } | null;
+	collected: Collected;
 };
+
+export const DATAFORSEO_KEY = "dataforseo.apiKey";
 
 export const ENGINE_LABELS: Partial<Record<EngineId, string>> = {
 	"claude-cli": "Claude",
@@ -24,6 +29,13 @@ export const ENGINE_LABELS: Partial<Record<EngineId, string>> = {
 	xai: "Grok (xAI API)",
 	gemini: "Gemini API",
 	perplexity: "Perplexity API",
+	google_ai_mode: "Google AI Mode",
+};
+
+export const INTERFACE_LABELS: Partial<Record<EngineId, string>> = {
+	openai: "ChatGPT",
+	gemini: "Gemini",
+	google_ai_mode: "Google AI Mode",
 };
 
 export const API_ENGINES = [
@@ -34,7 +46,7 @@ export const API_ENGINES = [
 	{ id: "perplexity", name: "Perplexity", model: PERPLEXITY_DEFAULT_MODEL },
 ] as const satisfies readonly { id: EngineId; name: string; model: string }[];
 
-export const ENGINE_IDS = ["claude-cli", "codex-cli", ...API_ENGINES.map((api) => api.id)] as const;
+export const ENGINE_IDS = ["claude-cli", "codex-cli", ...API_ENGINES.map((api) => api.id), "google_ai_mode"] as const;
 
 export function apiOf(id: EngineId): EngineStatus["api"] {
 	const found = API_ENGINES.find((api) => api.id === id);

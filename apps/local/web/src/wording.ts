@@ -15,6 +15,7 @@ type Words = {
 	firstRun: string;
 	settingsSub: string;
 	engineNote: string;
+	collectedInterface: string;
 	scheduleNote: string;
 };
 
@@ -35,8 +36,8 @@ const LOCAL: Words = {
 	firstRun:
 		"This runs on your own engines and takes a few minutes. You can open the dashboard at any time; it keeps going.",
 	settingsSub: "Engines, your agent connection and the brand you track.",
-	engineNote:
-		"Each engine is asked through its own tool with web search on. Results can differ from the consumer apps.",
+	engineNote: "Settings shows how each engine's answers are collected.",
+	collectedInterface: "Real interface, via DataForSEO",
 };
 
 const CLOUD: Words = {
@@ -54,7 +55,8 @@ const CLOUD: Words = {
 	scheduleNote: "Even when OpenAEO is closed",
 	firstRun: "This takes a few minutes. You can open the dashboard at any time; it keeps going.",
 	settingsSub: "Your brand, account, workspace and billing.",
-	engineNote: "Each engine is asked through its API with web search on. Results can differ from the consumer apps.",
+	engineNote: "Settings shows how each engine's answers are collected.",
+	collectedInterface: "Real interface",
 };
 
 export const words: Words = runtime.cloud ? CLOUD : LOCAL;

@@ -31,20 +31,35 @@ The dashboard opens in your browser. Enter your website, confirm your brand and 
 - **Export.** Download every answer from a run as a CSV file.
 - **Competitors and sources.** Who gets recommended beside you, and which outside sites the engines trust.
 - **Opportunities.** Questions where a competitor is named and you are not.
+- **Country.** Choose the country your buyers are in, and a city if you only serve one area. Engines that accept a location are told it, and every question is asked as someone there would ask it.
 - **Audit.** Checks your pages the way an AI crawler reads them: robots rules for AI bots, content without JavaScript, structured data, direct answers and more. Each finding comes with a fix.
 - **Ask Aeo.** A built-in analyst that answers questions from your own runs and audit.
 
 ## Engines
 
-| Engine     | How it connects                                                    |
-| ---------- | ------------------------------------------------------------------ |
-| Claude     | Claude Code subscription on this computer, or an Anthropic API key |
-| ChatGPT    | Codex subscription on this computer, or an OpenAI API key          |
-| Grok       | xAI API key                                                        |
-| Gemini     | Google API key                                                     |
-| Perplexity | Perplexity API key                                                 |
+| Engine         | How it connects                                                             |
+| -------------- | --------------------------------------------------------------------------- |
+| Claude         | Claude Code subscription on this computer, or an Anthropic API key          |
+| ChatGPT        | Codex subscription on this computer, an OpenAI API key, or a DataForSEO key |
+| Grok           | xAI API key                                                                 |
+| Gemini         | Google API key, or a DataForSEO key                                         |
+| Perplexity     | Perplexity API key                                                          |
+| Google AI Mode | DataForSEO key                                                              |
 
 Each engine is asked with web search turned on. Results are close to, but not identical to, the consumer apps, which add their own memory and personalisation.
+
+### Answers from the real interfaces (optional)
+
+An API answer and the answer a person gets in the chat window are not the same thing. The models, the searches they run and the pages they cite can all differ. If you add a [DataForSEO](https://dataforseo.com) key, OpenAEO collects ChatGPT and Gemini answers from their web interfaces instead of their APIs, and adds Google AI Mode as an engine.
+
+- **What you get.** The answer as the interface showed it, the pages it cited and, for ChatGPT, the pages it searched.
+- **What it is not.** Collection is logged out and not personalised, so it is still not what a signed-in person with chat history sees.
+- **Getting the key.** Create a DataForSEO account, open [API access](https://app.dataforseo.com/api-access) and copy the key. Paste it under Settings, API keys, DataForSEO. A `login:password` pair works too.
+- **Cost.** About $0.004 per answer, paid to DataForSEO from your own balance. OpenAEO adds nothing on top.
+- **Location.** Answers are collected for the brand's country. A brand with no country, or a country DataForSEO does not cover, is collected for the United States.
+- **Without a key.** Nothing changes. Claude, Grok and Perplexity always use their own APIs or your subscription.
+
+While a DataForSEO key is set, ChatGPT through Codex is not asked, so ChatGPT is not counted twice.
 
 ## Command line
 

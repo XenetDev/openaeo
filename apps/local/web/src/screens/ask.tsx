@@ -125,7 +125,7 @@ const actionLabel = (action: AskAction) =>
 					: "";
 
 export function AskScreen({ project, engines, facts, turns, onAsk, onClear, onAction, onDecline }: Props) {
-	const ready = engines.filter((e) => e.available && e.enabled);
+	const ready = engines.filter((e) => e.available && e.enabled && e.collected !== "interface");
 	const brand = useMemo(() => [project.name, ...project.aliases], [project]);
 	const busy = turns.some((t) => t.pending);
 	const end = useRef<HTMLDivElement>(null);

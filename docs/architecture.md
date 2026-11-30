@@ -6,7 +6,7 @@ OpenAEO is one program that runs on the user's computer. It has two parts.
 
 Pure logic with no storage and no server, so it can be reused elsewhere.
 
-- **Providers** ask an AI engine one question and return the answer, the sources it cited and usage. `src/cli` runs Claude Code and Codex as subprocesses; `src/providers` calls the OpenAI, Anthropic, xAI, Gemini and Perplexity APIs.
+- **Providers** ask an AI engine one question and return the answer, the sources it cited and usage. `src/cli` runs Claude Code and Codex as subprocesses; `src/providers` calls the OpenAI, Anthropic, xAI, Gemini and Perplexity APIs, and `dataforseo.ts` collects ChatGPT, Gemini and Google AI Mode answers from their web interfaces through DataForSEO.
 - **`run.ts`** asks many questions across many engines with a concurrency limit and retries.
 - **`match.ts`** finds brand and competitor mentions and their order. **`score.ts`** turns them into mention rate, position, share of voice and a visibility score.
 - **`audit/`** fetches a site through a guarded fetcher, checks each page against AEO rules, and produces findings, generated files and a fix brief.

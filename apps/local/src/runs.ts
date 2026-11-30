@@ -21,6 +21,7 @@ export class RunError extends Error {
 export type RunServiceDeps = {
 	store: Store;
 	providers: () => Awaitable<Provider[]>;
+	judge?: () => Awaitable<Provider | null>;
 	concurrency?: number;
 	retries?: number;
 	sentiment?: boolean;
@@ -43,10 +44,11 @@ export function createRunService(deps: RunServiceDeps) {
 			if (!project) throw new Error("Project was removed.");
 			const competitors = await store.competitors.list(projectId);
 			const prompts = (await store.prompts.list(projectId)).filter((p) => p.active);
-			const asked = prompts.map((p) => ({ id: p.id, text: withLocation(p.text, placeOf(project)) }));
-			const idByText = new Map(asked.map((p) => [p.text, p.id]));
+			const place = placeOf(project);
+			const idByText = new Map(prompts.map((p) => [p.text, p.id]));
 			const items = runEngine({
-				prompts: asked.map((p) => p.text),
+				prompts: prompts.map((p) => p.text),
+				phrase: (text) => withLocation(text, place),
 				providers,
 				concurrency: deps.concurrency,
 				retries: deps.retries,
@@ -58,7 +60,7 @@ export function createRunService(deps: RunServiceDeps) {
 				await store.answers.save(runId, idByText.get(item.prompt) ?? "", item, matched);
 				await store.runs.increment(runId);
 			}
-			const judge = providers[0];
+			const judge = deps.judge ? await deps.judge() : providers[0];
 			if (deps.sentiment && judge && !controller.signal.aborted) {
 				const mentioned = (await store.answers.listByRun(runId)).filter(
 					(a) => a.errorCode === null && a.brandRank !== null,

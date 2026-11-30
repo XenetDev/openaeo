@@ -20,6 +20,7 @@ export type RunOptions = {
 	signal?: AbortSignal;
 	timeoutMs?: number;
 	location?: UserLocation;
+	phrase?: (prompt: string) => string;
 };
 
 const RETRYABLE = new Set<ProviderErrorCode>(["rate_limited", "timeout", "failed"]);
@@ -50,9 +51,10 @@ export async function* run(o: RunOptions): AsyncGenerator<RunItem> {
 	};
 
 	async function attempt(prompt: string, provider: Provider): Promise<RunItem> {
+		const asked = o.phrase && !(provider.localizes && o.location) ? o.phrase(prompt) : prompt;
 		for (let tries = 0; ; tries += 1) {
 			try {
-				const answer = await provider.ask(prompt, {
+				const answer = await provider.ask(asked, {
 					signal: controller.signal,
 					timeoutMs: o.timeoutMs,
 					location: o.location,

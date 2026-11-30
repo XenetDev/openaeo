@@ -113,7 +113,7 @@ export function askTools(store: Store, project: Project, readPage: ReadPage): Re
 					: all.filter((answer) => terms.some((term) => haystack(answer).includes(term)));
 				const shown = hits.slice(0, 6);
 				return {
-					detail: `${shown.length === hits.length ? hits.length : `${shown.length} of ${hits.length}`} of ${count(all.length, "answer")} matched`,
+					detail: `${hits.length} of ${count(all.length, "answer")} matched${shown.length < hits.length ? `, read the first ${shown.length}` : ""}`,
 					text: shown.length
 						? shown
 								.map(

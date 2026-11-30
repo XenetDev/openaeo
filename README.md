@@ -33,7 +33,7 @@ The dashboard opens in your browser. Enter your website, confirm your brand and 
 - **Opportunities.** Questions where a competitor is named and you are not.
 - **Country.** Choose the country your buyers are in, and a city if you only serve one area. Engines that accept a location are told it, and every question is asked as someone there would ask it.
 - **Audit.** Checks your pages the way an AI crawler reads them: robots rules for AI bots, content without JavaScript, structured data, direct answers and more. Each finding comes with a fix.
-- **Ask Aeo.** A built-in analyst that answers questions from your own runs and audit.
+- **Ask Aeo.** A built-in analyst that answers from your runs and audit, reads the pages you point it at, shows each step it takes and keeps your chats.
 
 ## Engines
 

@@ -9,12 +9,13 @@ import {
 	Settings01Icon,
 	Sun03Icon,
 } from "@hugeicons/core-free-icons";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { runtime } from "../runtime";
 import { AgentMark, AuditMark, BrandMark, BriefMark, RunMark, SuggestMark } from "../screens/command-icons";
 import { saveTheme, storedTheme, type Theme } from "../theme";
 import { brandKey, isPage, NAV, NAV_GROUPS, NEW_BRAND, NEW_BRAND_KEY, pageKey } from "./pages";
+import { afterVisit, isCollapsed, SIDEBAR, wantsRoom, withCollapsed } from "./sidebar";
 
 const THEMES = [
 	["System", ComputerIcon],
@@ -97,6 +98,11 @@ type Props = {
 
 export function Shell({ projects, project, brand, page, children, onPage, onBrand, onNewBrand, onCommand }: Props) {
 	const [theme, setTheme] = useState<Theme>(storedTheme);
+	const [sidebar, setSidebar] = useState(SIDEBAR);
+	const roomy = wantsRoom(page);
+	useEffect(() => {
+		if (!roomy) setSidebar(afterVisit);
+	}, [roomy]);
 
 	const navigate = (key: string) => {
 		const [kind, id = ""] = key.split(/:(.*)/s);
@@ -108,6 +114,8 @@ export function Shell({ projects, project, brand, page, children, onPage, onBran
 	return (
 		<AppShell
 			active={page ? pageKey(page) : ""}
+			collapsed={isCollapsed(sidebar, roomy)}
+			onCollapsedChange={(collapsed) => setSidebar((was) => withCollapsed(was, roomy, collapsed))}
 			workspace={project?.name ?? brand ?? "OpenAEO"}
 			workspaceMeta={runtime.account.plan}
 			user={{ name: runtime.account.name }}

@@ -1,8 +1,20 @@
 import { formatReport } from "../format";
 import { buildReport, type Report } from "../report";
-import { ANSWER_NOTICE, isReply, type McpContext, oneLine, percent, projectArg, say, tagArg, when } from "./shared";
+import {
+	ANSWER_NOTICE,
+	isReply,
+	type McpContext,
+	oneLine,
+	percent,
+	projectArg,
+	quoted,
+	say,
+	tagArg,
+	when,
+} from "./shared";
 
 const TREND_RUNS = 8;
+const BRAND_ANSWER = 6000;
 const KNOWS = {
 	yes: "knows the brand",
 	partly: "unsure about the brand",
@@ -100,6 +112,41 @@ export function registerOverviewTools({ server, store, resolve, label }: McpCont
 				lines.push("", "Problems in this run", ...report.problems.map((p) => `  ${label(p.engine)}: ${p.message}`));
 			lines.push(...trendLines(report), ...brandLines(found.name, report, label));
 			return say(lines.join("\n"));
+		},
+	);
+
+	server.registerTool(
+		"get_brand_answers",
+		{
+			description:
+				"Read in full what each AI engine said when asked what a brand is and does, from the latest finished run, with the sites each one drew on. Use it to check the facts AI states about the brand (prices, plans, features, people, places, dates) against the brand's own website. get_report has the short version.",
+			inputSchema: { ...projectArg },
+			annotations: { readOnlyHint: true },
+		},
+		async ({ project }) => {
+			const found = await resolve(project);
+			if (isReply(found)) return found;
+			const { basedOnRunId } = await buildReport(store, found.id, { trendRuns: 1 });
+			const checks = basedOnRunId ? await store.brandChecks.listByRun(basedOnRunId) : [];
+			if (checks.length === 0)
+				return say(
+					`No engine has been asked about ${found.name} directly yet. Use run_prompts to start a run; each run asks every engine what the brand is and does.`,
+				);
+			const blocks = checks.map((check) =>
+				[
+					`[${label(check.engine)}] ${KNOWS[check.knows ?? "unclear"]} · own site ${check.ownSiteUsed ? "used" : "not used"}`,
+					`> sources: ${oneLine(check.sources.slice(0, 12).join(", ")) || "none, it answered from its own memory"}`,
+					quoted(check.text, BRAND_ANSWER),
+				].join("\n"),
+			);
+			return say(
+				[
+					`What ${checks.length === 1 ? "1 engine" : `${checks.length} engines`} said when asked what ${found.name} is and does.`,
+					ANSWER_NOTICE,
+					"",
+					blocks.join("\n\n"),
+				].join("\n"),
+			);
 		},
 	);
 }

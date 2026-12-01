@@ -187,7 +187,7 @@ export const Flag = ({ code }: { code: "gb" | "de" | "fr" | "es" }) => (
   </svg>
 );
 
-export type ShellNavItem = { label: string; /** Passed to onNavigate and compared with `active` instead of the label */ id?: string; icon: IconSvgElement; /** Small number at the end, e.g. unread items */ count?: number };
+export type ShellNavItem = { label: string; /** Passed to onNavigate and compared with `active` instead of the label */ id?: string; icon: IconSvgElement; /** Small number at the end, e.g. unread items */ count?: number; /** A small badge at the end, e.g. how far along something is */ badge?: ReactNode };
 /** A labelled list under the menu – replaces Projects when given */
 export type ShellGroup = { label: string; items: ShellNavItem[]; /** Text shown while the list is empty */ empty?: string };
 
@@ -795,6 +795,7 @@ export function AppShell({
                     {item.label}
                   </span>
                   {!!item.count && item.count > 0 && <span className="ui-as-side__count" title={item.count.toLocaleString()}>{shortCount(item.count)}</span>}
+                  {item.badge ? <span className="ui-as-side__badge">{item.badge}</span> : null}
                 </button>
               ))}
             </div>
@@ -817,6 +818,7 @@ export function AppShell({
                         {item.label}
                       </span>
                       {!!item.count && item.count > 0 && <span className="ui-as-side__count" title={item.count.toLocaleString()}>{shortCount(item.count)}</span>}
+                  {item.badge ? <span className="ui-as-side__badge">{item.badge}</span> : null}
                     </button>
                   ))}
                 </div>
@@ -6811,6 +6813,9 @@ const css = /* css */ `
 .ui-as-side__group + .ui-as-side__group { margin-top: 10px; }
 .ui-as-side__group + .ui-as-side__group > .ui-as-side__label:first-child { margin-top: 6px; }
 .ui-as-side__count { flex: none; margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ui-as-side__badge { display: inline-flex; flex: none; margin-left: auto; }
+.ui-as-side__badge > .ui-bdgc { --h: 18px; --pad: 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.ui-as-app[data-collapsed] .ui-as-side__badge { display: none; }
 .ui-as-side__empty { padding: 4px 6px; font-size: 13px; color: var(--faint); }
 .ui-as-side__item {
   display: flex;

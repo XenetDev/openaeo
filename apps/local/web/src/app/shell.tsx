@@ -1,4 +1,4 @@
-import type { PageId, ProjectView } from "@api";
+import type { PageId, PlanView, ProjectView } from "@api";
 import {
 	ComputerIcon,
 	Globe02Icon,
@@ -11,11 +11,13 @@ import {
 } from "@hugeicons/core-free-icons";
 import { type ReactNode, useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { Badge } from "@/components/ui/badge-clean";
 import { HOST_SIDE } from "../host";
 import { runtime } from "../runtime";
 import { AgentMark, AuditMark, BrandMark, BriefMark, RunMark, SuggestMark } from "../screens/command-icons";
 import { saveTheme, storedTheme, type Theme } from "../theme";
 import { brandKey, isPage, NAV, NAV_GROUPS, NEW_BRAND, NEW_BRAND_KEY, pageKey } from "./pages";
+import { planProgress } from "./plan-progress";
 import { afterVisit, isCollapsed, SIDEBAR, wantsRoom, withCollapsed } from "./sidebar";
 
 const THEMES = [
@@ -90,6 +92,7 @@ type Props = {
 	project: ProjectView | null;
 	brand?: string;
 	page: PageId | null;
+	plan?: PlanView | null;
 	children: ReactNode;
 	onPage: (page: PageId) => void;
 	onBrand: (id: string) => void;
@@ -97,8 +100,32 @@ type Props = {
 	onCommand: (id: string, text?: string) => void;
 };
 
-export function Shell({ projects, project, brand, page, children, onPage, onBrand, onNewBrand, onCommand }: Props) {
+export function Shell({
+	projects,
+	project,
+	brand,
+	page,
+	plan,
+	children,
+	onPage,
+	onBrand,
+	onNewBrand,
+	onCommand,
+}: Props) {
 	const [theme, setTheme] = useState<Theme>(storedTheme);
+	const progress = plan ? planProgress(plan.done, plan.steps.length) : null;
+	const nav = NAV.map((item) =>
+		progress && item.id === pageKey("plan")
+			? {
+					...item,
+					badge: (
+						<span title={progress.title}>
+							<Badge tone={progress.tone}>{progress.text}</Badge>
+						</span>
+					),
+				}
+			: item,
+	);
 	const [sidebar, setSidebar] = useState(SIDEBAR);
 	const roomy = wantsRoom(page);
 	useEffect(() => {
@@ -120,7 +147,7 @@ export function Shell({ projects, project, brand, page, children, onPage, onBran
 			workspace={project?.name ?? brand ?? "OpenAEO"}
 			workspaceMeta={runtime.account.plan}
 			user={{ name: runtime.account.name }}
-			nav={project || brand ? NAV : []}
+			nav={project || brand ? nav : []}
 			groups={
 				brand && !project
 					? NAV_GROUPS

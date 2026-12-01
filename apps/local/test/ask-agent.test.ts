@@ -62,7 +62,12 @@ test("the agent reads a page it asked for, then answers from it", async () => {
 	expect(seen).toEqual(["https://acme.example/case-studies"]);
 	expect(result).toMatchObject({ text: "The page names no client.", calls: 2 });
 	expect(result.steps).toEqual([
-		{ id: "1-0", label: "Reading acme.example/case-studies", detail: "“Case studies”, 420 words, 2 headings" },
+		{
+			id: "1-0",
+			label: "Reading acme.example/case-studies",
+			detail: "“Case studies”, 420 words, 2 headings",
+			sources: [{ label: "acme.example/case-studies", href: "https://acme.example/case-studies" }],
+		},
 	]);
 	expect(events).toEqual([
 		["Reading acme.example/case-studies", false],
@@ -169,6 +174,9 @@ test("cited pages can be listed for one site", async () => {
 	expect(found?.detail).toBe("1 page cited");
 	expect(found?.text).toContain("https://blog.pipedrive.example/guide");
 	expect(found?.text).not.toContain("g2.example");
+	expect(found?.sources).toEqual([
+		{ label: "blog.pipedrive.example/guide", href: "https://blog.pipedrive.example/guide" },
+	]);
 });
 
 test("only three pages can be read for one question", async () => {

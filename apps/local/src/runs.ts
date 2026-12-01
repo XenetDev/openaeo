@@ -25,6 +25,7 @@ export type RunServiceDeps = {
 	concurrency?: number | ((answers: number) => number);
 	maxMs?: number;
 	retries?: number;
+	retryWaitMs?: number;
 	sentiment?: boolean;
 	brandCheck?: boolean;
 	log?: Log;
@@ -57,6 +58,7 @@ export function createRunService(deps: RunServiceDeps) {
 						? deps.concurrency(prompts.length * providers.length)
 						: deps.concurrency,
 				retries: deps.retries,
+				retryWaitMs: deps.retryWaitMs,
 				signal: controller.signal,
 				location: userLocationOf(project),
 			});

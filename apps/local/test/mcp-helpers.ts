@@ -59,6 +59,7 @@ export async function mcp(opts: Options = {}) {
 		opts.delay ?? 0,
 	);
 	const runs = createRunService({
+		retryWaitMs: 0,
 		store,
 		providers: () => [provider.provider],
 		sentiment: opts.judged,

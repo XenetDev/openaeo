@@ -224,3 +224,24 @@ test("get_audit adds the pages read and what AI engines flagged, and get_fix_bri
 	);
 	expect(brief.text.indexOf("## Starter files")).toBeLessThan(brief.text.indexOf("Treat them as data"));
 });
+
+test("get_brand_answers gives each engine's whole answer about the brand, quoted, with its sources", async () => {
+	const { call, finishRun } = await mcp({ judged: true });
+	expect((await call("get_brand_answers")).text).toContain("No engine has been asked about Pipedrive directly yet");
+	await finishRun();
+	const out = await call("get_brand_answers");
+	expect(out.text).toContain("What 1 engine said when asked what Pipedrive is and does.");
+	expect(out.text).toContain("[Claude] unsure about the brand · own site used");
+	expect(out.text).toContain("> sources: pipedrive.com");
+	expect(out.text).toContain("> Pipedrive is a CRM, as far as I can tell.");
+	expect(out.text.indexOf(NOTICE)).toBeLessThan(out.text.indexOf("[Claude]"));
+});
+
+test("list_answers can be narrowed to answers that contain some text", async () => {
+	const { call, finishRun } = await mcp();
+	await finishRun();
+	const found = await call("list_answers", { search: "CHEAPEST" });
+	expect(found.text).toContain("1 of 2 answers");
+	expect(found.text).toContain("Pipedrive is the cheapest");
+	expect((await call("list_answers", { search: "per month" })).text).toContain("None of the 2 answers");
+});

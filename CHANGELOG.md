@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Not to be confused with: give a brand words for something else that shares its name (a film, another company). A mention in a sentence with one of them is no longer counted. In Settings and through `create_brand` and `update_brand`
+- New skill `aeo-fact-check`: an agent checks the prices, plans, features and company facts AI states against the brand's own website, traces each wrong one to the page it came from and says how to fix it
+- New tool `get_brand_answers`: in full, what each engine said when asked what the brand is and does. `list_answers` can filter by words in the answer (`search`)
 - Recommended or only mentioned: the check that labels tone now also says whether an answer puts your brand forward as a choice or just names it, in the same request. Overview shows how many answers recommend you, each answer says which it is, and it is in the printed report, the CSV export (new `recommended` column after `sentiment`), `get_report` and `list_answers`
 - Every page loads with a skeleton in its own layout, instead of the same full-width bars
 - Stopping a run works even when the process that started it is gone, and a run that was stopped elsewhere stops asking

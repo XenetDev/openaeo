@@ -30,7 +30,8 @@ This folder is also a plugin for agents that install plugins, such as Cursor and
 | `update_brand`        | Change a brand's location, websites, other names or name                 |
 | `create_brand`        | Start tracking a new brand (then add questions and run)                  |
 | `get_report`          | Visibility score, engines, competitors, trend, what AI says of the brand |
-| `list_answers`        | What each AI engine answered, filtered by question, engine or mention    |
+| `get_brand_answers`   | In full, what each engine said when asked about the brand                |
+| `list_answers`        | What each engine answered, by question, engine, text or mention          |
 | `get_answer`          | One answer in full, with every page it cited                             |
 | `get_opportunities`   | Questions the brand is missing from and sites worth being on             |
 | `list_sources`        | Every site the engines cited, and which engines cited it                 |
@@ -70,6 +71,7 @@ The tools above let an agent read and change your OpenAEO data. A skill tells it
 | ----------------------- | ------------------------------------------------------------------------- | -------------------------------------- |
 | `aeo-work-the-plan`     | Work through the whole plan. Start here; it uses the others for each step | Any agent                              |
 | `aeo-visibility-review` | Understand where the brand stands and why                                 | Any agent                              |
+| `aeo-fact-check`        | Find what AI gets wrong about the brand and where it came from            | An agent that can read web pages       |
 | `aeo-audit-fix`         | Fix the website problems the audit found                                  | Your site's code, or its CMS           |
 | `aeo-content-brief`     | Plan a page for a question the brand is missing from                      | Any agent                              |
 | `aeo-profiles`          | Make the facts about the brand match across its site and profiles         | An agent with a browser                |

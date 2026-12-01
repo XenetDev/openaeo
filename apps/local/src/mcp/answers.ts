@@ -68,7 +68,7 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 		"list_answers",
 		{
 			description:
-				"Read what each AI engine actually answered in the latest run for a brand (or an earlier run), with whether the brand was mentioned, its position, and whether its site was cited. Filter by question, engine, tag or whether the brand was mentioned. Long answers are cut short; use get_answer with an answer's id to read it in full.",
+				"Read what each AI engine actually answered in the latest run for a brand (or an earlier run), with whether the brand was mentioned, its position, and whether its site was cited. Filter by question, engine, tag, words in the answer or whether the brand was mentioned. Long answers are cut short; use get_answer with an answer's id to read it in full.",
 			inputSchema: {
 				...projectArg,
 				question: questionArg
@@ -80,12 +80,19 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 					.optional()
 					.describe("true for answers that mention the brand, false for answers that do not."),
 				tag: tagArg.optional().describe("Only answers to questions with this tag."),
+				search: z
+					.string()
+					.trim()
+					.min(1)
+					.max(200)
+					.optional()
+					.describe('Only answers whose text contains this, ignoring case. For example "per month" or a plan name.'),
 				run: runArg,
 				limit: z.number().int().min(1).max(50).optional().describe("Maximum answers to return. Default 10."),
 			},
 			annotations: { readOnlyHint: true },
 		},
-		async ({ project, question, engine, mentioned, tag, run: runId, limit }) => {
+		async ({ project, question, engine, mentioned, tag, search, run: runId, limit }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
 			const run = await runOf(found, runId);
@@ -101,12 +108,14 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 			const tagged = tag
 				? new Set(prompts.filter((p) => p.tags.some((t) => sameText(t) === sameText(tag))).map((p) => p.id))
 				: null;
+			const needle = search?.toLowerCase();
 			const answers = all.filter(
 				(a) =>
 					(!target || a.promptId === target.id) &&
 					(!from || a.engine === from) &&
 					(mentioned === undefined || (a.brandRank !== null) === mentioned) &&
-					(!tagged || tagged.has(a.promptId)),
+					(!tagged || tagged.has(a.promptId)) &&
+					(!needle || a.text.toLowerCase().includes(needle)),
 			);
 			const where = runId && run ? `the run of ${when(run.startedAt)}` : "the latest run";
 			if (answers.length === 0)

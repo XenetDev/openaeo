@@ -121,8 +121,8 @@ test("the printed report includes sentiment once answers are labelled", async ()
 	const run = await runs.wait((await runs.start(project.id)).id);
 	expect(formatReport("Pipedrive", await buildReport(store, project.id))).not.toContain("Sentiment");
 	const [first, second] = store.answers.listByRun(run.id);
-	store.answers.setSentiment(first?.id as string, "positive");
-	store.answers.setSentiment(second?.id as string, "negative");
+	store.answers.setJudgement(first?.id as string, { sentiment: "positive" });
+	store.answers.setJudgement(second?.id as string, { sentiment: "negative" });
 	expect(formatReport("Pipedrive", await buildReport(store, project.id))).toContain(
 		"Sentiment         50 / 100 (1 positive, 0 neutral, 1 negative)",
 	);

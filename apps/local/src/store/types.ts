@@ -62,6 +62,7 @@ export type StoredAnswer = {
 	citations: Source[];
 	sources: Source[];
 	sentiment: "positive" | "neutral" | "negative" | null;
+	recommended: boolean | null;
 };
 
 export type AuditStatus = "running" | "done" | "interrupted";
@@ -120,7 +121,10 @@ export interface Store {
 	};
 	answers: {
 		save(runId: string, promptId: string, item: RunItem, match: MatchResult | null): Awaitable<StoredAnswer>;
-		setSentiment(id: string, sentiment: NonNullable<StoredAnswer["sentiment"]>): Awaitable<void>;
+		setJudgement(
+			id: string,
+			judgement: { sentiment: NonNullable<StoredAnswer["sentiment"]>; recommended?: boolean | null },
+		): Awaitable<void>;
 		listByRun(runId: string): Awaitable<StoredAnswer[]>;
 	};
 	settings: {

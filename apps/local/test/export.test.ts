@@ -22,19 +22,22 @@ test("the answers export has one row per answer with what each engine said about
 	}));
 	const runs = createRunService({ store, providers: () => [claude.provider] });
 	const run = await runs.wait((await runs.start(project.id)).id);
-	store.answers.setSentiment(store.answers.listByRun(run.id)[0]?.id as string, "positive");
+	store.answers.setJudgement(store.answers.listByRun(run.id)[0]?.id as string, {
+		sentiment: "positive",
+		recommended: false,
+	});
 
 	const csv = await answersCsv(store, project.id);
 	expect(csv.startsWith(CSV_BOM)).toBe(true);
 	const [header, row, tail] = csv.slice(CSV_BOM.length).split("\r\n");
 	expect(header).toBe(
-		"run_started,engine,model,question,tags,mentioned,position,own_site_cited,sentiment,brands_named,cited_sites,error,answer",
+		"run_started,engine,model,question,tags,mentioned,position,own_site_cited,sentiment,recommended,brands_named,cited_sites,error,answer",
 	);
 	const cells = row?.split(",") ?? [];
 	expect(cells[1]).toBe("claude-cli");
 	expect(cells[3]).toBe("best crm?");
 	expect(cells[4]).toBe("Pricing; Top");
-	expect(cells.slice(5, 9)).toEqual(["yes", "2", "yes", "positive"]);
+	expect(cells.slice(5, 10)).toEqual(["yes", "2", "yes", "positive", "no"]);
 	expect(row).toContain("HubSpot; Pipedrive");
 	expect(row).toContain("pipedrive.com; g2.com");
 	expect(tail).toBe("");

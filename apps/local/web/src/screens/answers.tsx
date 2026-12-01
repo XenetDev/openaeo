@@ -77,6 +77,12 @@ function facts(answer: AnswerView, brand: string): [string, string][] {
 		...(answer.sentiment
 			? ([["Tone about you", answer.sentiment[0]?.toUpperCase() + answer.sentiment.slice(1)]] as [string, string][])
 			: []),
+		...(answer.recommended === null
+			? []
+			: ([["How you appear", answer.recommended ? "Recommended" : "Mentioned, not recommended"]] as [
+					string,
+					string,
+				][])),
 	];
 }
 

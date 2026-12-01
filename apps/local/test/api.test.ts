@@ -283,7 +283,7 @@ test("answers carry their sentiment", async () => {
 	const started = await call("POST", `/api/projects/${id}/runs`);
 	await runs.wait(started.json.run.id);
 	const first = store.answers.listByRun(started.json.run.id)[0];
-	store.answers.setSentiment(first?.id ?? "", "negative");
+	store.answers.setJudgement(first?.id ?? "", { sentiment: "negative" });
 	const run = await call("GET", `/api/runs/${started.json.run.id}`);
 	expect(run.json.answers[0].sentiment).toBe("negative");
 });

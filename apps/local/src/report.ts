@@ -11,11 +11,13 @@ import type { BrandCheckView, PromptStatView } from "./api-types";
 import type { Project, Run, Store, StoredAnswer } from "./store/types";
 
 export type Sentiment = { score: number | null; positive: number; neutral: number; negative: number };
+export type Standing = { recommended: number; mentioned: number };
 export type EngineReport = {
 	engine: EngineId;
 	metrics: Metrics;
 	visibility: number;
 	sentiment: Sentiment;
+	standing: Standing;
 	errors: number;
 };
 
@@ -23,7 +25,7 @@ export type Report = {
 	projectId: string;
 	run: Run | null;
 	basedOnRunId: string | null;
-	overall: { metrics: Metrics; visibility: number; sentiment: Sentiment };
+	overall: { metrics: Metrics; visibility: number; sentiment: Sentiment; standing: Standing };
 	engines: EngineReport[];
 	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean }[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
@@ -69,10 +71,17 @@ export function sentimentOf(answers: StoredAnswer[]): Sentiment {
 	return { score, positive, neutral, negative };
 }
 
+export function standingOf(answers: StoredAnswer[]): Standing {
+	return {
+		recommended: answers.filter((a) => a.recommended === true).length,
+		mentioned: answers.filter((a) => a.recommended === false).length,
+	};
+}
+
 function summarise(answers: StoredAnswer[]) {
 	const good = ok(answers);
 	const m = metrics(good.map(toMatch));
-	return { metrics: m, visibility: visibility(m), sentiment: sentimentOf(good) };
+	return { metrics: m, visibility: visibility(m), sentiment: sentimentOf(good), standing: standingOf(good) };
 }
 
 function brandSites(project: Project): string[] {

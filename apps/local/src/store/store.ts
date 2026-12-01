@@ -110,6 +110,7 @@ type AnswerRow = {
 	sources: string;
 	created_at: number;
 	sentiment: StoredAnswer["sentiment"];
+	recommended: number | null;
 };
 
 function pidAlive(pid: number): boolean {
@@ -180,6 +181,7 @@ const toAnswer = (r: AnswerRow): StoredAnswer => ({
 	citations: JSON.parse(r.citations) as Source[],
 	sources: JSON.parse(r.sources) as Source[],
 	sentiment: r.sentiment,
+	recommended: r.recommended === null ? null : r.recommended === 1,
 });
 
 const toAudit = (r: AuditRow): StoredAudit => ({
@@ -419,8 +421,16 @@ export function createStore(db: Database) {
 			);
 			return toAnswer(db.query<AnswerRow, [string]>("SELECT * FROM answer WHERE id = ?").get(id) as AnswerRow);
 		},
-		setSentiment(id: string, sentiment: NonNullable<StoredAnswer["sentiment"]>): void {
-			db.query("UPDATE answer SET sentiment = ? WHERE id = ?").run(sentiment, id);
+		setJudgement(
+			id: string,
+			judgement: { sentiment: NonNullable<StoredAnswer["sentiment"]>; recommended?: boolean | null },
+		): void {
+			const recommended = judgement.recommended == null ? null : Number(judgement.recommended);
+			db.query("UPDATE answer SET sentiment = ?, recommended = ? WHERE id = ?").run(
+				judgement.sentiment,
+				recommended,
+				id,
+			);
 		},
 		listByRun: (runId: string): StoredAnswer[] =>
 			db

@@ -1,18 +1,18 @@
 import { expect, test } from "bun:test";
 import { createRunService } from "../src/runs";
-import { labelSentiment, parseSentiment } from "../src/sentiment";
+import { judgeAnswers, parseJudgements } from "../src/sentiment";
 import { fakeProvider, freshStore, recordLog, seed } from "./helpers";
 
 test("labels come back keyed by answer", async () => {
 	const p = fakeProvider("claude-cli", () => '{"1": "positive", "2": "negative"}');
-	const labels = await labelSentiment(p.provider, "Pipedrive", [
+	const labels = await judgeAnswers(p.provider, "Pipedrive", [
 		{ id: "a", text: "Pipedrive is excellent for small teams." },
 		{ id: "b", text: "Avoid Pipedrive; support is slow." },
 	]);
 	expect(labels).toEqual(
 		new Map([
-			["a", "positive"],
-			["b", "negative"],
+			["a", { sentiment: "positive", recommended: null }],
+			["b", { sentiment: "negative", recommended: null }],
 		]),
 	);
 	expect(p.calls.length).toBe(1);
@@ -21,37 +21,37 @@ test("labels come back keyed by answer", async () => {
 });
 
 test("the reply is parsed leniently and unknown labels are dropped", () => {
-	expect(parseSentiment('Sure!\n```json\n{"1":"Positive","2":"mixed","3":"NEUTRAL","9":"negative"}\n```', 3)).toEqual(
+	expect(parseJudgements('Sure!\n```json\n{"1":"Positive","2":"mixed","3":"NEUTRAL","9":"negative"}\n```', 3)).toEqual(
 		new Map([
-			[1, "positive"],
-			[3, "neutral"],
+			[1, { sentiment: "positive", recommended: null }],
+			[3, { sentiment: "neutral", recommended: null }],
 		]),
 	);
-	expect(parseSentiment("1: positive\n2 - negative", 2)).toEqual(
+	expect(parseJudgements("1: positive\n2 - negative", 2)).toEqual(
 		new Map([
-			[1, "positive"],
-			[2, "negative"],
+			[1, { sentiment: "positive", recommended: null }],
+			[2, { sentiment: "negative", recommended: null }],
 		]),
 	);
-	expect(parseSentiment("no idea", 2)).toEqual(new Map());
-	expect(parseSentiment("[1,2,3]", 2)).toEqual(new Map());
+	expect(parseJudgements("no idea", 2)).toEqual(new Map());
+	expect(parseJudgements("[1,2,3]", 2)).toEqual(new Map());
 });
 
 test("only the parts of a long answer near the brand are sent", async () => {
 	const p = fakeProvider("claude-cli", () => '{"1":"neutral"}');
 	const filler = "Unrelated filler sentence about other things. ".repeat(400);
-	await labelSentiment(p.provider, "Pipedrive", [{ id: "a", text: `${filler}Pipedrive is decent value. ${filler}` }]);
+	await judgeAnswers(p.provider, "Pipedrive", [{ id: "a", text: `${filler}Pipedrive is decent value. ${filler}` }]);
 	expect(p.calls[0]?.length).toBeLessThan(3000);
 	expect(p.calls[0]).toContain("Pipedrive is decent value");
 });
 
 test("no answers means no call, and a failing engine gives no labels", async () => {
 	const p = fakeProvider("claude-cli", () => "{}");
-	expect(await labelSentiment(p.provider, "X", [])).toEqual(new Map());
+	expect(await judgeAnswers(p.provider, "X", [])).toEqual(new Map());
 	expect(p.calls.length).toBe(0);
 	const broken = fakeProvider("claude-cli", () => "rate_limited");
 	const { log, entries } = recordLog();
-	expect(await labelSentiment(broken.provider, "X", [{ id: "a", text: "X is fine" }], { log })).toEqual(new Map());
+	expect(await judgeAnswers(broken.provider, "X", [{ id: "a", text: "X is fine" }], { log })).toEqual(new Map());
 	expect(entries.map((entry) => entry.context)).toEqual(["labelling sentiment"]);
 });
 
@@ -103,7 +103,7 @@ test("an existing database gains the sentiment column", async () => {
 		openDb(path).close();
 		const raw = new Database(path);
 		raw.exec(
-			"DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; ALTER TABLE project DROP COLUMN location; ALTER TABLE answer DROP COLUMN sentiment; ALTER TABLE run DROP COLUMN owner_pid; DROP TABLE brand_check; ALTER TABLE prompt DROP COLUMN tags; DROP TABLE finding; DROP TABLE audit; PRAGMA user_version = 1",
+			"ALTER TABLE answer DROP COLUMN recommended; DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; ALTER TABLE project DROP COLUMN location; ALTER TABLE answer DROP COLUMN sentiment; ALTER TABLE run DROP COLUMN owner_pid; DROP TABLE brand_check; ALTER TABLE prompt DROP COLUMN tags; DROP TABLE finding; DROP TABLE audit; PRAGMA user_version = 1",
 		);
 		raw.close();
 		const db = openDb(path);
@@ -112,6 +112,7 @@ test("an existing database gains the sentiment column", async () => {
 			.all()
 			.map((c) => c.name);
 		expect(columns).toContain("sentiment");
+		expect(columns).toContain("recommended");
 		expect(
 			db
 				.query<{ name: string }, []>("PRAGMA table_info(run)")
@@ -141,4 +142,59 @@ test("a separate judge does the labelling, so the engines that answered are not 
 	expect(store.answers.listByRun(run.id)[0]?.sentiment).toBe("positive");
 	expect(collector.calls).toEqual(["q1"]);
 	expect(judge.calls.filter((prompt) => prompt.includes("Classify")).length).toBe(1);
+});
+
+test("the judge also says whether the brand is recommended or only mentioned", async () => {
+	expect(
+		parseJudgements(
+			'{"1":"positive recommended","2":"neutral, mentioned","3":"Positive - Not recommended","4":{"tone":"negative","recommended":false},"5":{"sentiment":"positive","standing":"recommended"}}',
+			5,
+		),
+	).toEqual(
+		new Map([
+			[1, { sentiment: "positive", recommended: true }],
+			[2, { sentiment: "neutral", recommended: false }],
+			[3, { sentiment: "positive", recommended: false }],
+			[4, { sentiment: "negative", recommended: false }],
+			[5, { sentiment: "positive", recommended: true }],
+		]),
+	);
+	expect(parseJudgements("1: positive recommended\n2 - neutral mentioned", 2)).toEqual(
+		new Map([
+			[1, { sentiment: "positive", recommended: true }],
+			[2, { sentiment: "neutral", recommended: false }],
+		]),
+	);
+});
+
+test("the judge is shown the question each passage answers", async () => {
+	const p = fakeProvider("claude-cli", () => '{"1":"positive recommended"}');
+	const labels = await judgeAnswers(p.provider, "Pipedrive", [
+		{ id: "a", text: "Pipedrive: simple pipelines, fair price.", question: "best CRM for a small team" },
+	]);
+	expect(labels.get("a")).toEqual({ sentiment: "positive", recommended: true });
+	expect(p.calls[0]).toContain("Asked: best CRM for a small team. Passage: Pipedrive: simple pipelines");
+});
+
+test("a run stores whether each answer recommends the brand, and the report counts them", async () => {
+	const store = freshStore();
+	const project = seed(store, ["q1", "q2", "q3"]);
+	const provider = fakeProvider("claude-cli", (prompt) => {
+		if (prompt.includes("Classify")) return '{"1":"positive recommended","2":"neutral mentioned"}';
+		return prompt === "q3" ? "HubSpot only." : "Pipedrive is an option.";
+	});
+	const runs = createRunService({ store, providers: () => [provider.provider], sentiment: true });
+	const run = await runs.wait((await runs.start(project.id)).id);
+	const answers = store.answers.listByRun(run.id);
+	expect(
+		answers
+			.filter((a) => a.brandRank !== null)
+			.map((a) => a.recommended)
+			.sort(),
+	).toEqual([false, true]);
+	expect(answers.find((a) => a.brandRank === null)?.recommended).toBeNull();
+	const { buildReport } = await import("../src/report");
+	const report = await buildReport(store, project.id);
+	expect(report.overall.standing).toEqual({ recommended: 1, mentioned: 1 });
+	expect(report.engines[0]?.standing).toEqual({ recommended: 1, mentioned: 1 });
 });

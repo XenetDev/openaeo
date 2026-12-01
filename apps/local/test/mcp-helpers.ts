@@ -31,7 +31,8 @@ export const defaultAnswer = (question: string): Body =>
 		: { text: "Pipedrive is the cheapest, then HubSpot.", citations: CITED };
 
 function judge(prompt: string): string | null {
-	if (prompt.startsWith("Classify how each numbered passage")) return '{"1":"positive","2":"positive"}';
+	if (prompt.startsWith("Classify each numbered passage"))
+		return '{"1":"positive recommended","2":"positive mentioned"}';
 	if (prompt.startsWith("You are checking what AI assistants know"))
 		return JSON.stringify([
 			{

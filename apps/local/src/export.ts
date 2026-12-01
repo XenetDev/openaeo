@@ -30,6 +30,7 @@ const HEADER = [
 	"position",
 	"own_site_cited",
 	"sentiment",
+	"recommended",
 	"brands_named",
 	"cited_sites",
 	"error",
@@ -54,6 +55,7 @@ export async function answersCsv(store: Store, projectId: string, runId?: string
 			answer.brandRank,
 			failed ? null : answer.brandCited ? "yes" : "no",
 			answer.sentiment,
+			answer.recommended === null ? null : answer.recommended ? "yes" : "no",
 			[...answer.mentions]
 				.sort((a, b) => a.rank - b.rank)
 				.map((mention) => mention.entity)

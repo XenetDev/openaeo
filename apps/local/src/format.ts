@@ -10,6 +10,8 @@ export const engineLabel = (engine: string): string => ENGINE_LABELS[engine as k
 export function formatReport(name: string, report: Report, label: (engine: string) => string = engineLabel): string {
 	const m = report.overall.metrics;
 	const tone = report.overall.sentiment;
+	const standing = report.overall.standing;
+	const judged = standing.recommended + standing.mentioned;
 	const lines = [
 		`OpenAEO · ${name}`,
 		"",
@@ -22,6 +24,7 @@ export function formatReport(name: string, report: Report, label: (engine: strin
 			: [
 					`${pad("Sentiment", 18)}${tone.score} / 100 (${tone.positive} positive, ${tone.neutral} neutral, ${tone.negative} negative)`,
 				]),
+		...(judged ? [`${pad("Recommended in", 18)}${standing.recommended} of ${judged} answers that name it`] : []),
 		"",
 		`${pad("Engine", 20)}${pad("Visibility", 12)}${pad("Mentioned", 11)}${pad("Cited", 8)}Errors`,
 		...report.engines.map(

@@ -19,6 +19,7 @@ const answer = (over: Partial<AnswerView>): AnswerView => ({
 	citations: [],
 	sources: [],
 	sentiment: null,
+	recommended: null,
 	createdAt: 0,
 	model: null,
 	inputTokens: null,

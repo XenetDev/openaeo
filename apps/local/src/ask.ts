@@ -129,6 +129,11 @@ export async function askContext(store: Store, project: Project): Promise<AskCon
 			facts.push(
 				`Sentiment score ${tone.score} of 100 (how positively the engines talk about the brand when they name it): ${tone.positive} positive, ${tone.neutral} neutral, ${tone.negative} negative answers. By engine: ${report.engines.map((e) => `${e.engine} ${e.sentiment.score ?? "not scored"}`).join(", ")}.`,
 			);
+		const standing = report.overall.standing;
+		if (standing.recommended + standing.mentioned > 0)
+			facts.push(
+				`Of the ${standing.recommended + standing.mentioned} answers that name the brand and were judged, ${standing.recommended} recommend it as a choice and ${standing.mentioned} only mention it.`,
+			);
 		for (const e of report.engines)
 			facts.push(
 				`Engine ${e.engine}: named in ${pct(e.metrics.mentionRate)} of ${e.metrics.answers} answers, own site linked in ${pct(e.metrics.citationRate)}${e.errors ? `, ${e.errors} failed` : ""}.`,

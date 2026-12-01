@@ -10,6 +10,9 @@ export const openingTab = (): string | null => null;
 
 export const HOST_POSTS: ((project: ProjectView) => ReactNode) | null = null;
 
+/** A card for the bottom of the sidebar, e.g. what is left of a plan. */
+export const HOST_SIDE: (() => ReactNode) | null = null;
+
 export const HOST_LOADING: Partial<Record<PageId, (brand: string) => ReactNode>> = {};
 
 /** Extra places Aeo can open, e.g. a settings tab. `open` returns the page to show. */

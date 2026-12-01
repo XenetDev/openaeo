@@ -296,6 +296,8 @@ export type AppShellProps = {
   header?: { title: ReactNode; actions?: ReactNode } | false;
   /** The cards at the bottom of the sidebar – what's new and Getting started (default: shown) */
   sideCards?: boolean;
+  /** Your own card at the bottom of the sidebar, above the account */
+  sideCard?: ReactNode;
   /** Heading of the right work area */
   panelTitle?: string;
   /** What the tab of a plain `panel` shows instead of panelTitle, e.g. "Brief / Summer launch" */
@@ -359,6 +361,7 @@ export function AppShell({
   panelWidth,
   header,
   sideCards = true,
+  sideCard,
   className,
   layout,
   rail: railNav,
@@ -928,6 +931,7 @@ export function AppShell({
             </div>
             )}
 
+            {!back && sideCard}
             {!railNav && accountMenu}
           </div>
     </>

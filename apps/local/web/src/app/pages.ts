@@ -16,14 +16,14 @@ import {
 import type { ShellGroup, ShellNavItem } from "@/components/app-shell";
 import { HOST_POSTS } from "../host";
 
-type Section = "main" | "results" | "tracking" | "hidden";
+type Section = "main" | "improve" | "results" | "tracking" | "hidden";
 
 export const PAGES: { id: PageId; label: string; icon: ShellNavItem["icon"]; section: Section }[] = [
 	{ id: "overview", label: "Overview", icon: DashboardSquare01Icon, section: "main" },
-	{ id: "plan", label: "Plan", icon: Flag02Icon, section: "main" },
-	{ id: "audit", label: "Audit", icon: CheckListIcon, section: "main" },
-	{ id: "posts", label: "Posts", icon: Megaphone01Icon, section: HOST_POSTS ? "main" : "hidden" },
 	{ id: "ask", label: "Ask Aeo", icon: AiChat02Icon, section: "main" },
+	{ id: "plan", label: "Plan", icon: Flag02Icon, section: "improve" },
+	{ id: "audit", label: "Audit", icon: CheckListIcon, section: "improve" },
+	{ id: "posts", label: "Posts", icon: Megaphone01Icon, section: HOST_POSTS ? "improve" : "hidden" },
 	{ id: "answers", label: "Answers", icon: BubbleChatIcon, section: "results" },
 	{ id: "opportunities", label: "Opportunities", icon: Target02Icon, section: "results" },
 	{ id: "competitors", label: "Competitors", icon: UserMultipleIcon, section: "results" },
@@ -48,6 +48,7 @@ const section = (name: Section): ShellNavItem[] =>
 
 export const NAV = section("main");
 export const NAV_GROUPS: ShellGroup[] = [
+	{ label: "Improve", items: section("improve") },
 	{ label: "Results", items: section("results") },
 	{ label: "Tracking", items: section("tracking") },
 ];

@@ -62,6 +62,22 @@ test("crawlers refused by status, by a challenge page or by silence are reported
 	expect(finding?.fix).toContain("can refuse the test and still let the real crawler in");
 });
 
+test("a crawler that goes unanswered once is asked again, and a 202 holding page counts as a challenge", async () => {
+	let dropped = 0;
+	const { get } = site((crawler) => {
+		if (crawler === "ClaudeBot") {
+			dropped += 1;
+			return dropped === 1 ? null : page(HOME);
+		}
+		if (crawler === "GPTBot") return page("", 202);
+		return page(HOME);
+	});
+	const finding = await checkFirewall({ get, url: URL, home, robots: null });
+	expect(finding?.title).toBe("A firewall turns away GPTBot (OpenAI), which robots.txt allows");
+	expect(finding?.evidence).toContain("GPTBot (a challenge page)");
+	expect(dropped).toBe(2);
+});
+
 test("only training crawlers refused is a warning, and one crawler is named in the title", async () => {
 	const { get } = site((crawler) => (crawler === "CCBot" ? page("no", 403) : page(HOME)));
 	expect(await checkFirewall({ get, url: URL, home, robots: null })).toMatchObject({

@@ -29,8 +29,9 @@ const fine = (f: Fetched) => f.status >= 200 && f.status < 300;
 function refusal(probe: Fetched | null, control: Fetched): string | null {
 	if (!probe) return "no answer";
 	if (REFUSED.has(probe.status)) return `status ${probe.status}`;
-	if (fine(probe) && probe.text.length < control.text.length / 5 && CHALLENGE.test(probe.text.slice(0, 4000)))
-		return "a challenge page";
+	const small = probe.text.length < control.text.length / 5;
+	if (probe.status === 202 && control.status !== 202 && small) return "a challenge page";
+	if (fine(probe) && small && CHALLENGE.test(probe.text.slice(0, 4000))) return "a challenge page";
 	return null;
 }
 
@@ -81,7 +82,10 @@ export async function checkFirewall(input: {
 			const crawler = crawlers[next];
 			next += 1;
 			if (!crawler) return;
-			const how = refusal(await attempt(crawlerAgent(crawler.id) ?? undefined), home);
+			const agent = crawlerAgent(crawler.id) ?? undefined;
+			let got = await attempt(agent);
+			if (!got && !input.signal?.aborted) got = await attempt(agent);
+			const how = refusal(got, home);
 			if (how) refused.push({ ...crawler, how });
 		}
 	}

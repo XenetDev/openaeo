@@ -11,6 +11,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { type ReactNode, useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { HOST_SIDE } from "../host";
 import { runtime } from "../runtime";
 import { AgentMark, AuditMark, BrandMark, BriefMark, RunMark, SuggestMark } from "../screens/command-icons";
 import { saveTheme, storedTheme, type Theme } from "../theme";
@@ -137,6 +138,7 @@ export function Shell({ projects, project, brand, page, children, onPage, onBran
 						: []
 			}
 			sideCards={false}
+			sideCard={HOST_SIDE?.()}
 			workspaceItems={[
 				...projects.map((p) => ({
 					label: p.name,

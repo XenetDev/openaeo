@@ -28,8 +28,10 @@ export type ThinkingStep =
       sources: ThinkingSource[];
       /** Hidden behind a "+N more" chip until it is clicked */
       moreSources?: ThinkingSource[];
+      /** What it found, in a quieter line under the label */
+      detail?: string;
     }
-  | { kind: "step"; label: string };
+  | { kind: "step"; label: string; detail?: string };
 
 export type ThinkingStateProps = {
   steps: ThinkingStep[];
@@ -44,6 +46,12 @@ export type ThinkingStateProps = {
   onDone?: (seconds: number) => void;
   /** The real work is still going: the last step stays active and the timer keeps counting until this turns false */
   hold?: boolean;
+  /** The steps are real and arrive as the work goes on: all of them show, and adding one starts nothing over */
+  live?: boolean;
+  /** Seconds the work took, for a panel that opens already finished */
+  elapsed?: number;
+  /** Shown after "Worked for …" in the header */
+  doneNote?: string;
   className?: string;
 };
 
@@ -57,6 +65,9 @@ export function ThinkingState({
   collapseOnDone = false,
   onDone,
   hold = false,
+  live = false,
+  elapsed,
+  doneNote,
   className,
 }: ThinkingStateProps) {
   // Gaps, steps without a list of sources and labels that aren't text are tidied once, so nothing crashes
@@ -65,10 +76,11 @@ export function ThinkingState({
   const [run, setRun] = useState(0);
   // How many steps are visible – the first one is there from the start, so the panel never opens empty
   const [shown, setShown] = useState(Math.min(1, list.length));
-  const [done, setDone] = useState(false);
-  const [seconds, setSeconds] = useState(0);
+  const finished = live && !hold;
+  const [done, setDone] = useState(finished);
+  const [seconds, setSeconds] = useState(finished ? (elapsed ?? 0) : 0);
   const [startAt, setStartAt] = useState(() => Date.now());
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!(finished && collapseOnDone));
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
   const started = useRef(0);
   // Once someone clicks inside, a looping preview stays put instead of starting over
@@ -76,6 +88,7 @@ export function ThinkingState({
 
   // Reveal the steps one by one; a search waits until all of its sources have popped in
   useEffect(() => {
+    if (live) return;
     started.current = Date.now();
     setStartAt(started.current);
     setShown(Math.min(1, list.length));
@@ -101,9 +114,19 @@ export function ThinkingState({
     );
     if (loop) timers.push(window.setTimeout(() => !touched.current && setRun((r) => r + 1), at + 4000));
     return () => timers.forEach(clearTimeout);
-  }, [run, list, pace, loop, hold]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [run, list, pace, loop, hold, live]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const active = done ? -1 : shown - 1;
+  useEffect(() => {
+    if (!live || hold || done) return;
+    const s = elapsed ?? Math.max(1, Math.round((Date.now() - startAt) / 1000));
+    setSeconds(s);
+    setDone(true);
+    if (collapseOnDone) setOpen(false);
+    onDone?.(s);
+  }, [live, hold]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const visible = live ? list.length : shown;
+  const active = done ? -1 : visible - 1;
 
   return (
     <div className={["ui-thinkc", className].filter(Boolean).join(" ")} data-done={done || undefined} key={run}>
@@ -121,7 +144,7 @@ export function ThinkingState({
         </span>
         <span className="ui-thinkc__title" key={done ? "done" : "busy"}>
           {done ? (
-            `Worked for ${format(seconds)}`
+            `Worked for ${format(seconds)}${doneNote ? ` · ${doneNote}` : ""}`
           ) : (
             <>
               <span className="ui-thinkc__shimmer" data-text="Thinking">
@@ -145,7 +168,7 @@ export function ThinkingState({
       <div className="ui-thinkc__body" data-open={open}>
         <div className="ui-thinkc__clip">
           <ol className="ui-thinkc__list" aria-live="polite">
-            {list.slice(0, shown).map((step, i) => {
+            {list.slice(0, visible).map((step, i) => {
               const isActive = i === active;
               const label = step.kind === "search" && isActive ? (step.activeLabel ?? "Searching") : step.label;
               return (
@@ -170,6 +193,11 @@ export function ThinkingState({
                     >
                       {label}
                     </span>
+                    {step.detail ? (
+                      <span className="ui-thinkc__detail" dir="auto">
+                        {step.detail}
+                      </span>
+                    ) : null}
                     {step.kind === "search" && (
                       <div className="ui-thinkc__sources">
                         {[...step.sources, ...(expanded.has(i) ? (step.moreSources ?? []) : [])].map((source, j) => (
@@ -301,7 +329,7 @@ const tidy = (steps: unknown): ThinkingStep[] =>
         .map((s) =>
           s.kind === "search"
             ? { ...s, label: String(s.label ?? ""), sources: sourcesOf(s.sources), moreSources: sourcesOf(s.moreSources) }
-            : { kind: "step" as const, label: String(s.label ?? "") },
+            : { kind: "step" as const, label: String(s.label ?? ""), detail: s.detail ? String(s.detail) : undefined },
         )
     : [];
 
@@ -546,6 +574,12 @@ const css = /* css */ `
 .ui-thinkc__item[data-kind="done"] .ui-thinkc__label {
   font-weight: 500;
   color: var(--ui-tkc-ink);
+}
+.ui-thinkc__detail {
+  display: block;
+  overflow-wrap: anywhere;
+  text-align: start;
+  color: var(--ui-tkc-muted);
 }
 
 /* Sources: small white chips that pop in one after another */

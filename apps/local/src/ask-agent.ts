@@ -1,5 +1,5 @@
 import { createSafeFetch, type Provider, pageText, parsePage, toDomain } from "@openaeo/engine";
-import type { AskStep } from "./api-types";
+import type { AskSource, AskStep } from "./api-types";
 import { buildCompetitorInsight } from "./competitor-insight";
 import type { Project, Store } from "./store/types";
 
@@ -9,7 +9,14 @@ const MAX_PAGES = 3;
 const TOOL_LINE = /^\s*\[\[tool:([a-z]+)(?:\|([^\]\n]{1,400}))?\]\]\s*$/;
 
 export type AskTool = { name: string; arg: string };
-export type Lookup = { tool: AskTool; label: string; detail: string; text: string; failed?: boolean };
+export type Lookup = {
+	tool: AskTool;
+	label: string;
+	detail: string;
+	text: string;
+	failed?: boolean;
+	sources?: AskSource[];
+};
 export type PageRead = {
 	url: string;
 	title: string;
@@ -45,6 +52,10 @@ const cut = (text: string, max: number) => {
 };
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const shortUrl = (url: string) => cut(url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), 60);
+const linkTo = (url: string): AskSource => ({
+	label: cut(shortUrl(url), 36),
+	...(/^https?:\/\//i.test(url) ? { href: url } : {}),
+});
 
 export function createPageReader(fetchPage = createSafeFetch({ timeoutMs: 15_000 })): ReadPage {
 	return async (input) => {
@@ -87,6 +98,7 @@ export function askTools(store: Store, project: Project, readPage: ReadPage): Re
 				if (++pages > MAX_PAGES) throw new Error(`Only ${MAX_PAGES} pages can be read for one question.`);
 				const page = await readPage(arg);
 				return {
+					sources: [linkTo(page.url)],
 					detail: `${page.title ? `“${cut(page.title, 70)}”, ` : ""}${count(page.words, "word")}, ${count(page.headings.length, "heading")}`,
 					text: [
 						`Page: ${page.url}`,
@@ -216,6 +228,7 @@ export function askTools(store: Store, project: Project, readPage: ReadPage): Re
 					}
 				const ranked = [...pages].sort((a, b) => b[1].questions.size - a[1].questions.size).slice(0, 15);
 				return {
+					sources: ranked.map(([url]) => linkTo(url)),
 					detail: wanted ? `${count(pages.size, "page")} cited` : `${count(pages.size, "page")} cited in all`,
 					text: ranked.length
 						? ranked
@@ -264,7 +277,12 @@ export async function runAsk(o: {
 				return { detail: message, text: `Could not be looked up: ${message}`, failed: true };
 			},
 		);
-		const finished: AskStep = { ...step, detail: result.detail, ...(result.failed ? { failed: true } : {}) };
+		const finished: AskStep = {
+			...step,
+			detail: result.detail,
+			...(result.sources?.length ? { sources: result.sources } : {}),
+			...(result.failed ? { failed: true } : {}),
+		};
 		steps.push(finished);
 		found.push({ tool, label: step.label, ...result });
 		o.onStep?.(finished, true);

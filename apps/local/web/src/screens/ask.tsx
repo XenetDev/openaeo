@@ -29,7 +29,7 @@ import { toast } from "@/components/ui/toaster-clean";
 import { HOST_PLACES } from "../host";
 import { words } from "../wording";
 import { toAnswerMarkup } from "./answer-markup";
-import { AskProgress, AskTrail, type LiveStep } from "./ask-progress";
+import { AskThinking, type LiveStep } from "./ask-progress";
 import { EngineLogo, engineLabel, Page } from "./shared";
 
 export type Turn = {
@@ -335,79 +335,87 @@ export function AskScreen({
 										</CardContent>
 									) : null}
 								</Card>
-							) : turn.pending ? (
-								<AskProgress
-									key={turn.id}
-									steps={turn.steps ?? []}
-									engine={turn.engine ? engineLabel(engines, turn.engine) : ""}
-								/>
 							) : (
 								<Fragment key={turn.id}>
-									{turn.steps?.length ? <AskTrail steps={turn.steps} note={spent(turn)} /> : null}
-									<AIAnswer
-										className={turn.note ? "oa-reply oa-reply-note" : "oa-reply"}
-										sources={[]}
-										answer={toAnswerMarkup(turn.text, [], brand).answer}
-										animate={turn === last && fresh.current.has(turn.id)}
-										tookSeconds={turn.took}
-										onCopy={() => toast.success("Answer copied")}
-									/>
-									{turn.actions?.some((action) => !isChange(action)) ? (
-										<div className="oa-actions">
-											{turn.actions
-												.filter((action) => !isChange(action))
-												.map((action) => (
-													<Button
-														key={JSON.stringify(action)}
-														variant="secondary"
-														size="sm"
-														icon={
-															action.type === "open" ? undefined : (
-																<Icon
-																	icon={
-																		action.type === "run"
-																			? PlayIcon
-																			: action.type === "audit"
-																				? CheckListIcon
-																				: Add01Icon
-																	}
-																	size={14}
-																/>
-															)
-														}
-														iconRight={action.type === "open" ? <Icon icon={ArrowRight02Icon} size={14} /> : undefined}
-														onClick={() => void onAction(action)}
-													>
-														{actionLabel(action)}
-													</Button>
-												))}
-										</div>
+									{turn.pending || turn.steps?.length ? (
+										<AskThinking
+											steps={turn.steps ?? []}
+											engine={turn.engine ? engineLabel(engines, turn.engine) : ""}
+											pending={Boolean(turn.pending)}
+											took={turn.took}
+											note={spent(turn)}
+										/>
 									) : null}
-									{turn.actions?.some(isChange) ? (
-										<div className="oa-ask-approvals">
-											{turn.actions.filter(isChange).map((action) => {
-												const copy = changeCopy(action, project.name);
-												return (
-													<ApprovalCard
-														key={JSON.stringify(action)}
-														className="oa-ask-approval"
-														actions="card"
-														icon={<Icon icon={CHANGE_ICONS[action.type]} size={16} />}
-														title={copy.title}
-														description={copy.text}
-														allowAlways={false}
-														shortcuts={false}
-														approveLabel="Approve"
-														denyLabel="Not now"
-														onApprove={async () => {
-															await onAction(action);
-														}}
-														onDeny={() => onDecline(action)}
-													/>
-												);
-											})}
-										</div>
-									) : null}
+									{turn.pending ? null : (
+										<>
+											<AIAnswer
+												className={turn.note ? "oa-reply oa-reply-note" : "oa-reply"}
+												sources={[]}
+												answer={toAnswerMarkup(turn.text, [], brand).answer}
+												animate={turn === last && fresh.current.has(turn.id)}
+												tookSeconds={turn.took}
+												onCopy={() => toast.success("Answer copied")}
+											/>
+											{turn.actions?.some((action) => !isChange(action)) ? (
+												<div className="oa-actions">
+													{turn.actions
+														.filter((action) => !isChange(action))
+														.map((action) => (
+															<Button
+																key={JSON.stringify(action)}
+																variant="secondary"
+																size="sm"
+																icon={
+																	action.type === "open" ? undefined : (
+																		<Icon
+																			icon={
+																				action.type === "run"
+																					? PlayIcon
+																					: action.type === "audit"
+																						? CheckListIcon
+																						: Add01Icon
+																			}
+																			size={14}
+																		/>
+																	)
+																}
+																iconRight={
+																	action.type === "open" ? <Icon icon={ArrowRight02Icon} size={14} /> : undefined
+																}
+																onClick={() => void onAction(action)}
+															>
+																{actionLabel(action)}
+															</Button>
+														))}
+												</div>
+											) : null}
+											{turn.actions?.some(isChange) ? (
+												<div className="oa-ask-approvals">
+													{turn.actions.filter(isChange).map((action) => {
+														const copy = changeCopy(action, project.name);
+														return (
+															<ApprovalCard
+																key={JSON.stringify(action)}
+																className="oa-ask-approval"
+																actions="card"
+																icon={<Icon icon={CHANGE_ICONS[action.type]} size={16} />}
+																title={copy.title}
+																description={copy.text}
+																allowAlways={false}
+																shortcuts={false}
+																approveLabel="Approve"
+																denyLabel="Not now"
+																onApprove={async () => {
+																	await onAction(action);
+																}}
+																onDeny={() => onDecline(action)}
+															/>
+														);
+													})}
+												</div>
+											) : null}
+										</>
+									)}
 								</Fragment>
 							),
 						)}

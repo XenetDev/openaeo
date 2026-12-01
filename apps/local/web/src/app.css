@@ -1927,3 +1927,19 @@ body,
 .oa-history .ui-cmc__foot {
 	display: none;
 }
+
+.oa-reply .ui-ansc__label {
+	display: none;
+}
+
+.oa-thread > .ui-thinkc {
+	margin-left: -8px;
+}
+
+.oa-thread > .ui-thinkc + .oa-reply {
+	margin-top: -12px;
+}
+
+.oa-thread > .ui-thinkc:has(.ui-thinkc__body[data-open="true"]) + .oa-reply {
+	margin-top: -4px;
+}

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Not to be confused with: give a brand words for something else that shares its name (a film, another company). A mention in a sentence with one of them is no longer counted. In Settings and through `create_brand` and `update_brand`
+- Every page loads with a skeleton in its own layout, instead of the same full-width bars
 - Stopping a run works even when the process that started it is gone, and a run that was stopped elsewhere stops asking
 - A host can give runs a time limit and ask more questions at once on larger runs
 - An answer that an engine rate-limits waits before it is asked again, and gets one more try

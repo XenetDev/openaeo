@@ -192,6 +192,7 @@ export function App() {
 			projects={projects}
 			project={project}
 			page={page}
+			plan={data?.plan}
 			onPage={(next) => {
 				setCreating(false);
 				navigate(next);

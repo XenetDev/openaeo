@@ -1,5 +1,6 @@
 import { checkPage, checkSite, type Finding, type Severity } from "./checks";
-import { AuditFetchError, type Fetched } from "./fetch";
+import { AuditFetchError, type Fetched, type FetchPage } from "./fetch";
+import { checkFirewall } from "./firewall";
 import { parsePage } from "./page";
 
 export type AuditPage = { url: string; status: number; words: number; error?: string };
@@ -15,7 +16,8 @@ export type AuditResult = {
 
 export type RunAuditOptions = {
 	url: string;
-	get: (url: string) => Promise<Fetched>;
+	get: FetchPage;
+	probeCrawlers?: boolean;
 	maxPages?: number;
 	concurrency?: number;
 	signal?: AbortSignal;
@@ -26,6 +28,7 @@ const WEIGHT: Record<Severity, number> = { high: 12, medium: 5, low: 2 };
 const SITE_CHECKS = new Set([
 	"crawler-blocked",
 	"crawler-partly-blocked",
+	"crawler-firewall",
 	"robots-error",
 	"robots-missing",
 	"llms-txt-missing",
@@ -191,6 +194,11 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 		}
 	};
 	const findings: Finding[] = checkSite({ origin, robots, llms, paths: [landing, ...chosen].map(pathOf) });
+
+	if (o.probeCrawlers) {
+		const firewall = await checkFirewall({ get: o.get, url: landing, home, robots, signal: o.signal });
+		if (firewall) findings.push(firewall);
+	}
 
 	const pages: (AuditPage | null)[] = [
 		{ url: landing, status: home.status, words: homePage.words },

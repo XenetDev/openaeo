@@ -42,6 +42,7 @@ const AREAS: { id: string; name: string; checks: string[] }[] = [
 		checks: [
 			"crawler-blocked",
 			"crawler-partly-blocked",
+			"crawler-firewall",
 			"robots-error",
 			"robots-missing",
 			"llms-txt-missing",

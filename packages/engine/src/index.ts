@@ -1,6 +1,7 @@
 export * from "./audit/brief";
 export * from "./audit/checks";
 export * from "./audit/fetch";
+export * from "./audit/firewall";
 export * from "./audit/page";
 export * from "./audit/robots";
 export * from "./audit/run";

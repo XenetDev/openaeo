@@ -1,4 +1,5 @@
 export type Fetched = { url: string; status: number; contentType: string; text: string; redirects: string[] };
+export type FetchPage = (url: string, opts?: { userAgent?: string }) => Promise<Fetched>;
 
 export type AuditFetchErrorCode = "bad_url" | "blocked" | "too_large" | "timeout" | "too_many_redirects" | "network";
 
@@ -121,7 +122,7 @@ async function defaultLookup(host: string): Promise<string[]> {
 	return records.map((r) => r.address);
 }
 
-export function createSafeFetch(o: SafeFetchOptions = {}): (url: string) => Promise<Fetched> {
+export function createSafeFetch(o: SafeFetchOptions = {}): FetchPage {
 	const fetcher = o.fetch ?? fetch;
 	const lookup = o.lookup ?? defaultLookup;
 	const maxBytes = o.maxBytes ?? 2 * 1024 * 1024;
@@ -204,7 +205,7 @@ export function createSafeFetch(o: SafeFetchOptions = {}): (url: string) => Prom
 		return new TextDecoder("utf-8", { fatal: false }).decode(all);
 	}
 
-	return async function get(raw: string): Promise<Fetched> {
+	return async function get(raw: string, opts: { userAgent?: string } = {}): Promise<Fetched> {
 		const signal = AbortSignal.timeout(timeoutMs);
 		const redirects: string[] = [];
 		const first = await vet(raw, o.allowLoopback === true);
@@ -218,7 +219,7 @@ export function createSafeFetch(o: SafeFetchOptions = {}): (url: string) => Prom
 					redirect: "manual",
 					signal,
 					headers: {
-						"user-agent": userAgent,
+						"user-agent": opts.userAgent ?? userAgent,
 						"accept-encoding": "identity",
 						accept: "text/html,application/xhtml+xml,text/plain,application/xml;q=0.9,*/*;q=0.5",
 					},

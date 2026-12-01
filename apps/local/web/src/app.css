@@ -1410,18 +1410,19 @@ body,
 	opacity: 0.6;
 }
 
-.ui-as-rev__actions > .ui-bdgc {
+.ui-as-rev__actions > .ui-bdgc,
+.oa-step > .ui-crdc__head > .ui-crdc__action > .ui-bdgc {
 	--h: 24px;
 	--pad: 8px;
 	border-radius: var(--aui-radius, 6px);
 	font-size: 12px;
 }
 
-.oa-step > .ui-crdc__head > .ui-crdc__action > .ui-bdgc {
-	--h: 32px;
-	--pad: 8px;
-	border-radius: var(--aui-radius, 6px);
-	font-size: 12px;
+@media (pointer: coarse) {
+	.ui-as-rev__actions > .ui-bdgc,
+	.oa-step > .ui-crdc__head > .ui-crdc__action > .ui-bdgc {
+		--h: 32px;
+	}
 }
 
 .oa-step > .ui-crdc__head > .ui-crdc__action,

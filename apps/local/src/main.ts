@@ -43,7 +43,7 @@ const get = createSafeFetch({
 	allowLoopback: true,
 	userAgent: `OpenAEO-Audit/${pkg.version} (+https://github.com/xenetdev/openaeo)`,
 });
-const audits = createAuditService({ store, get });
+const audits = createAuditService({ store, get, probeCrawlers: true });
 const engineDeps = { store, which: (bin: string) => Bun.which(bin) };
 const firstProvider = async () => (await buildAssistants(engineDeps))[0] ?? null;
 const runs = createRunService({
@@ -101,7 +101,18 @@ if (args.command === "mcp") {
 }
 
 if (args.command === "audit") {
-	await exit(await auditOnce({ store, audits, get, out, json: args.json, url: args.url, project: args.project }));
+	await exit(
+		await auditOnce({
+			store,
+			audits,
+			get,
+			probeCrawlers: true,
+			out,
+			json: args.json,
+			url: args.url,
+			project: args.project,
+		}),
+	);
 }
 
 if (args.command === "run") {

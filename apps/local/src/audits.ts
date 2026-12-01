@@ -1,4 +1,4 @@
-import { type AuditResult, type Fetched, type Finding, runAudit, sameSite, toDomain } from "@openaeo/engine";
+import { type AuditResult, type FetchPage, type Finding, runAudit, sameSite, toDomain } from "@openaeo/engine";
 import { type Log, logError } from "./log";
 import { createSerial } from "./serial";
 import type { Store, StoredAudit } from "./store/types";
@@ -30,7 +30,8 @@ export function toOrigin(input: string): string | null {
 
 export function createAuditService(deps: {
 	store: Store;
-	get: (url: string) => Promise<Fetched>;
+	get: FetchPage;
+	probeCrawlers?: boolean;
 	maxPages?: number;
 	log?: Log;
 }) {
@@ -45,6 +46,7 @@ export function createAuditService(deps: {
 			const result = await runAudit({
 				url: created.origin,
 				get: deps.get,
+				probeCrawlers: deps.probeCrawlers,
 				maxPages: deps.maxPages,
 				signal: controller.signal,
 			});

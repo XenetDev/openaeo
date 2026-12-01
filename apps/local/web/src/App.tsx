@@ -7,6 +7,7 @@ import { FirstRun } from "./app/first-run";
 import { NAV, NAV_GROUPS, pageFromHash } from "./app/pages";
 import { Screen } from "./app/screens";
 import { Shell } from "./app/shell";
+import { sidebarBadges } from "./app/sidebar-badges";
 import { useAsk } from "./app/use-ask";
 import { useCompetitorIdeas } from "./app/use-competitor-ideas";
 import { useSetup } from "./app/use-setup";
@@ -192,7 +193,7 @@ export function App() {
 			projects={projects}
 			project={project}
 			page={page}
-			plan={data?.plan}
+			badges={data ? sidebarBadges(data, runtime.questionLimit) : undefined}
 			onPage={(next) => {
 				setCreating(false);
 				navigate(next);

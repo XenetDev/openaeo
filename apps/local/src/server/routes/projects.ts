@@ -32,7 +32,7 @@ export function projectRoutes({ store, runs, audits, engines }: ApiDeps): Route[
 			const id = params.id as string;
 			await requireProject(store, id);
 			const run = await store.runs.active(id);
-			if (run) runs.cancel(run.id);
+			if (run) await runs.cancel(run.id);
 			const audit = await store.audits.active(id);
 			if (audit) audits?.cancel(audit.id);
 			await forgetPlan(store, id);

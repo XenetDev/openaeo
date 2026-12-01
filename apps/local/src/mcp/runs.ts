@@ -119,7 +119,7 @@ export function registerRunTools({ server, store, resolve, label, words }: McpCo
 			if (isReply(found)) return found;
 			const run = await store.runs.active(found.id);
 			if (!run) return fail(`No run is in progress for ${found.name}, so there is nothing to cancel.`);
-			deps.runs.cancel(run.id);
+			await deps.runs.cancel(run.id);
 			let timer: ReturnType<typeof setTimeout> | undefined;
 			await Promise.race([
 				deps.runs.wait(run.id).catch(() => null),

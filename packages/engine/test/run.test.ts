@@ -90,11 +90,36 @@ test("gives up after the retry limit and reports the last error", async () => {
 	const down = provider("claude-cli", () => {
 		throw new ProviderError("claude-cli", "rate_limited", "limit");
 	});
-	const items = await collect(run({ prompts: ["p"], providers: [down.p], retries: 2 }));
-	expect(down.calls.length).toBe(3);
+	const items = await collect(run({ prompts: ["p"], providers: [down.p], retries: 2, retryWaitMs: 0 }));
+	expect(down.calls.length).toBe(4);
 	const item = items[0];
 	expect(item?.ok).toBe(false);
 	if (item && !item.ok) expect(item.error.code).toBe("rate_limited");
+});
+
+test("a rate-limited answer waits before it is asked again, a little longer each time", async () => {
+	const stamps: number[] = [];
+	const busy = provider("claude-cli", () => {
+		stamps.push(Date.now());
+		if (stamps.length < 3) throw new ProviderError("claude-cli", "rate_limited", "limit");
+		return answer("claude-cli", "p");
+	});
+	const items = await collect(run({ prompts: ["p"], providers: [busy.p], retryWaitMs: 40 }));
+	expect(items[0]?.ok).toBe(true);
+	expect(stamps.length).toBe(3);
+	expect((stamps[1] ?? 0) - (stamps[0] ?? 0)).toBeGreaterThanOrEqual(35);
+	expect((stamps[2] ?? 0) - (stamps[1] ?? 0)).toBeGreaterThanOrEqual(75);
+});
+
+test("another kind of failure is asked again straight away, once", async () => {
+	const down = provider("claude-cli", () => {
+		throw new ProviderError("claude-cli", "timeout", "slow");
+	});
+	const started = Date.now();
+	const items = await collect(run({ prompts: ["p"], providers: [down.p], retryWaitMs: 500 }));
+	expect(down.calls.length).toBe(2);
+	expect(items[0]?.ok).toBe(false);
+	expect(Date.now() - started).toBeLessThan(300);
 });
 
 test("does not retry an error the user has to fix, and other engines continue", async () => {

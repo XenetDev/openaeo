@@ -17,6 +17,7 @@ export type RunOptions = {
 	providers: Provider[];
 	concurrency?: number;
 	retries?: number;
+	retryWaitMs?: number;
 	signal?: AbortSignal;
 	timeoutMs?: number;
 	location?: UserLocation;
@@ -40,6 +41,19 @@ export async function* run(o: RunOptions): AsyncGenerator<RunItem> {
 	o.signal?.addEventListener("abort", stop, { once: true });
 
 	const retries = Math.max(0, o.retries ?? 1);
+	const retryWait = Math.max(0, o.retryWaitMs ?? 1500);
+	const pause = (ms: number) =>
+		new Promise<void>((resolve) => {
+			const timer = setTimeout(resolve, ms);
+			controller.signal.addEventListener(
+				"abort",
+				() => {
+					clearTimeout(timer);
+					resolve();
+				},
+				{ once: true },
+			);
+		});
 	const ready: { item: RunItem; taken: () => void }[] = [];
 	let wake: (() => void) | null = null;
 	let next = 0;
@@ -62,9 +76,11 @@ export async function* run(o: RunOptions): AsyncGenerator<RunItem> {
 				return { prompt, engine: provider.id, ok: true, answer };
 			} catch (thrown) {
 				const error = toProviderError(provider.id, thrown);
-				if (tries >= retries || !RETRYABLE.has(error.code) || controller.signal.aborted) {
+				const limited = error.code === "rate_limited";
+				if (tries >= retries + (limited ? 1 : 0) || !RETRYABLE.has(error.code) || controller.signal.aborted) {
 					return { prompt, engine: provider.id, ok: false, error };
 				}
+				if (limited) await pause(retryWait * (tries + 1));
 			}
 		}
 	}

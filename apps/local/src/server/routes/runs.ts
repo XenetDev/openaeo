@@ -119,7 +119,7 @@ export function runRoutes({ store, runs }: ApiDeps): Route[] {
 			return json<RunDetail>({ run, answers });
 		}),
 		route("POST", "/api/runs/:id/cancel", async ({ params }) => {
-			runs.cancel((await requireRun(params.id as string)).id);
+			await runs.cancel((await requireRun(params.id as string)).id);
 			return json<Ok>({ ok: true });
 		}),
 	];

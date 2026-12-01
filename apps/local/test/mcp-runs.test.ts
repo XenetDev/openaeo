@@ -47,12 +47,13 @@ test("cancel_run says so when no run is in progress", async () => {
 	expect((await call("cancel_run")).isError).toBe(true);
 });
 
-test("cancel_run is honest about a run this server cannot reach", async () => {
+test("cancel_run stops a run that this server is not the one working on", async () => {
 	const { call, store, project } = await mcp();
-	store.runs.create(project.id, 4);
+	const orphan = store.runs.create(project.id, 4);
 	const out = await call("cancel_run");
-	expect(out.isError).toBe(true);
-	expect(out.text).toMatch(/still marked as running/i);
+	expect(out.isError).toBe(false);
+	expect(out.text).toMatch(/Stopped the run/i);
+	expect(store.runs.get(orphan.id)?.status).toBe("interrupted");
 });
 
 test("get_schedule and set_schedule read and change when runs start on their own", async () => {

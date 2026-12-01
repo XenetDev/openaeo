@@ -22,8 +22,10 @@ export type RunServiceDeps = {
 	store: Store;
 	providers: () => Awaitable<Provider[]>;
 	judge?: () => Awaitable<Provider | null>;
-	concurrency?: number;
+	concurrency?: number | ((answers: number) => number);
+	maxMs?: number;
 	retries?: number;
+	retryWaitMs?: number;
 	sentiment?: boolean;
 	brandCheck?: boolean;
 	log?: Log;
@@ -39,6 +41,7 @@ export function createRunService(deps: RunServiceDeps) {
 		const runId = created.id;
 		const projectId = created.projectId;
 		let failed = false;
+		const limit = deps.maxMs ? setTimeout(() => controller.abort(), deps.maxMs) : undefined;
 		try {
 			const project = await store.projects.get(projectId);
 			if (!project) throw new Error("Project was removed.");
@@ -50,8 +53,12 @@ export function createRunService(deps: RunServiceDeps) {
 				prompts: prompts.map((p) => p.text),
 				phrase: (text) => withLocation(text, place),
 				providers,
-				concurrency: deps.concurrency,
+				concurrency:
+					typeof deps.concurrency === "function"
+						? deps.concurrency(prompts.length * providers.length)
+						: deps.concurrency,
 				retries: deps.retries,
+				retryWaitMs: deps.retryWaitMs,
 				signal: controller.signal,
 				location: userLocationOf(project),
 			});
@@ -59,6 +66,7 @@ export function createRunService(deps: RunServiceDeps) {
 				const matched = item.ok ? match(item.answer, project, competitors) : null;
 				await store.answers.save(runId, idByText.get(item.prompt) ?? "", item, matched);
 				await store.runs.increment(runId);
+				if ((await store.runs.get(runId))?.status !== "running") controller.abort();
 			}
 			const judge = deps.judge ? await deps.judge() : providers[0];
 			if (deps.sentiment && judge && !controller.signal.aborted) {
@@ -77,6 +85,7 @@ export function createRunService(deps: RunServiceDeps) {
 			failed = true;
 			controller.abort();
 		}
+		clearTimeout(limit);
 		let finished: Run | null = null;
 		try {
 			finished = await store.runs.finish(runId, failed || controller.signal.aborted ? "interrupted" : "done");
@@ -110,8 +119,10 @@ export function createRunService(deps: RunServiceDeps) {
 		start(projectId: string): Promise<Run> {
 			return serial(projectId, () => begin(projectId));
 		},
-		cancel(runId: string): void {
-			active.get(runId)?.controller.abort();
+		async cancel(runId: string): Promise<void> {
+			const entry = active.get(runId);
+			if (entry) entry.controller.abort();
+			else if ((await store.runs.get(runId))?.status === "running") await store.runs.finish(runId, "interrupted");
 		},
 		cancelAll(): void {
 			for (const entry of active.values()) entry.controller.abort();

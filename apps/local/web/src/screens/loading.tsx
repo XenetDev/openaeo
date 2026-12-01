@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton-clean";
 import { StatCard } from "@/components/ui/stat-card-clean";
 import { pageLabel } from "../app/pages";
 import { HOST_LOADING } from "../host";
+import { words } from "../wording";
 import { OverviewSkeleton } from "./overview";
 import { Page } from "./shared";
 
@@ -140,11 +141,14 @@ const BODIES: Partial<Record<PageId, (brand: string) => ReactNode>> = {
 				composer={<Skeleton height={56} radius={28} />}
 				chips={[]}
 				note={
-					<div className="oa-skel-chips">
-						{NAMES.slice(0, 4).map((width) => (
-							<Skeleton key={width} width={132} height={20} radius={10} />
-						))}
-					</div>
+					<>
+						<div className="oa-skel-chips">
+							{NAMES.slice(0, 4).map((width) => (
+								<Skeleton key={width} width={132} height={20} radius={10} />
+							))}
+						</div>
+						<p className="oa-quiet oa-ask-note">{words.askSource} Chats are saved for this brand.</p>
+					</>
 				}
 			/>
 		</div>

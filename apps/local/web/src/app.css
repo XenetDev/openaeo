@@ -1966,8 +1966,12 @@ body,
 	border-top: 0;
 }
 
-.oa-skel-pill {
-	width: min(100%, 640px);
+.oa-skel-stat .ui-statc__chart {
+	display: none;
+}
+
+.ui-as-start .oa-skel-chips {
+	margin-top: 20px;
 }
 
 .oa-skel-chips {

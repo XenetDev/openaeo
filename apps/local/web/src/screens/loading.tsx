@@ -39,7 +39,7 @@ const Rows = ({ count, columns = 2 }: { count: number; columns?: number }) => (
 const Stats = ({ items }: { items: [label: string, footer: string][] }) => (
 	<div className="oa-cols-3">
 		{items.map(([label, footer]) => (
-			<StatCard key={label} label={label} value="" loading footer={footer} />
+			<StatCard key={label} className="oa-skel-stat" label={label} value="" loading footer={footer} />
 		))}
 	</div>
 );
@@ -48,7 +48,7 @@ const Hero = ({ title, text }: { title: string; text: string }) => (
 	<section className="oa-audit-hero">
 		<h2>{title}</h2>
 		<p>{text}</p>
-		<Skeleton className="oa-skel-pill" height={48} radius={24} />
+		<Skeleton width="min(100%, 640px)" height={48} radius={24} />
 		<div className="oa-skel-chips">
 			{NAMES.slice(0, 4).map((width) => (
 				<Skeleton key={width} width={96} height={20} radius={10} />

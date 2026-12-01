@@ -1,4 +1,4 @@
-import type { PageId, PlanView, ProjectView } from "@api";
+import type { PageId, ProjectView } from "@api";
 import {
 	ComputerIcon,
 	Globe02Icon,
@@ -17,8 +17,8 @@ import { runtime } from "../runtime";
 import { AgentMark, AuditMark, BrandMark, BriefMark, RunMark, SuggestMark } from "../screens/command-icons";
 import { saveTheme, storedTheme, type Theme } from "../theme";
 import { brandKey, isPage, NAV, NAV_GROUPS, NEW_BRAND, NEW_BRAND_KEY, pageKey } from "./pages";
-import { planProgress } from "./plan-progress";
 import { afterVisit, isCollapsed, SIDEBAR, wantsRoom, withCollapsed } from "./sidebar";
+import type { NavBadge } from "./sidebar-badges";
 
 const THEMES = [
 	["System", ComputerIcon],
@@ -92,7 +92,7 @@ type Props = {
 	project: ProjectView | null;
 	brand?: string;
 	page: PageId | null;
-	plan?: PlanView | null;
+	badges?: Partial<Record<PageId, NavBadge>>;
 	children: ReactNode;
 	onPage: (page: PageId) => void;
 	onBrand: (id: string) => void;
@@ -105,7 +105,7 @@ export function Shell({
 	project,
 	brand,
 	page,
-	plan,
+	badges,
 	children,
 	onPage,
 	onBrand,
@@ -113,19 +113,22 @@ export function Shell({
 	onCommand,
 }: Props) {
 	const [theme, setTheme] = useState<Theme>(storedTheme);
-	const progress = plan ? planProgress(plan.done, plan.steps.length) : null;
-	const nav = NAV.map((item) =>
-		progress && item.id === pageKey("plan")
+	const marked = <T extends { id?: string }>(item: T): T => {
+		const page = item.id?.startsWith("page:") ? item.id.slice(5) : "";
+		const badge = isPage(page) ? badges?.[page] : undefined;
+		return badge
 			? {
 					...item,
 					badge: (
-						<span title={progress.title}>
-							<Badge tone={progress.tone}>{progress.text}</Badge>
+						<span title={badge.title}>
+							<Badge tone={badge.tone}>{badge.text}</Badge>
 						</span>
 					),
 				}
-			: item,
-	);
+			: item;
+	};
+	const nav = NAV.map(marked);
+	const sections = NAV_GROUPS.map((group) => ({ ...group, items: group.items.map(marked) }));
 	const [sidebar, setSidebar] = useState(SIDEBAR);
 	const roomy = wantsRoom(page);
 	useEffect(() => {
@@ -150,10 +153,10 @@ export function Shell({
 			nav={project || brand ? nav : []}
 			groups={
 				brand && !project
-					? NAV_GROUPS
+					? sections
 					: projects.length > 0
 						? [
-								...(project ? NAV_GROUPS : []),
+								...(project ? sections : []),
 								{
 									label: "Brands",
 									items: [

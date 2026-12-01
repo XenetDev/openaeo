@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Ask Aeo looks things up before it answers: it reads a link you paste or a page on any site, searches the full text of your stored answers, and reads a competitor's detail, the audit findings and the cited pages. Each lookup shows as a step while it happens and stays under the answer
+- Ask Aeo chats are saved per brand, with a list of past chats to reopen or delete
+- The sidebar starts folded on Runs
 - Answers from the real interfaces: with a DataForSEO key, ChatGPT and Gemini answers are collected from their web interfaces instead of their APIs, and Google AI Mode is a new engine. Optional, about $0.004 per answer paid to DataForSEO. Without a key nothing changes
 - Settings shows how each engine's answers are collected
 - Brands have a country, required during setup, with an optional city. The country is guessed from the computer's time zone

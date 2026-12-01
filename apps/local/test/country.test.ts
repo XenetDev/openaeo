@@ -105,7 +105,7 @@ test("an older database gains the country without losing its location", async ()
 		const before = createStore(openDb(path));
 		const project = before.projects.create({ name: "Xenet", aliases: [], domains: [], location: "Lagos, Nigeria" });
 		const raw = new Database(path);
-		raw.exec("ALTER TABLE project DROP COLUMN country; PRAGMA user_version = 8");
+		raw.exec("DROP TABLE chat; ALTER TABLE project DROP COLUMN country; PRAGMA user_version = 8");
 		raw.close();
 		const after = createStore(openDb(path)).projects.get(project.id);
 		expect(after?.location).toBe("Lagos, Nigeria");

@@ -1,5 +1,6 @@
 import type { Provider } from "@openaeo/engine";
 import type { AskOptions } from "../ask";
+import type { ReadPage } from "../ask-agent";
 import type { AuditService } from "../audits";
 import type { CompetitorContext, CompetitorIdea } from "../competitor-ideas";
 import type { EngineStatus } from "../engine-catalog";
@@ -23,6 +24,7 @@ export type ApiDeps = {
 	engines: () => Awaitable<EngineStatus[]>;
 	suggest?: (context: SuggestContext) => Promise<{ prompts: string[]; fallback: boolean }>;
 	askProvider?: (engine?: string) => Awaitable<Provider | null>;
+	readPage?: ReadPage;
 	describeSite?: (domain: string) => Promise<string | null>;
 	competitorIdeas?: (context: CompetitorContext) => Promise<CompetitorIdea[]>;
 	/** What the host app teaches Aeo about itself, and the changes Aeo may offer there. */

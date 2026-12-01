@@ -117,6 +117,17 @@ const MIGRATIONS = [
 	`,
 	"ALTER TABLE project ADD COLUMN location TEXT NOT NULL DEFAULT '';",
 	"ALTER TABLE project ADD COLUMN country TEXT NOT NULL DEFAULT '';",
+	`
+	CREATE TABLE chat (
+		id TEXT PRIMARY KEY,
+		project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+		title TEXT NOT NULL,
+		turns TEXT NOT NULL DEFAULT '[]',
+		created_at INTEGER NOT NULL,
+		updated_at INTEGER NOT NULL
+	);
+	CREATE INDEX chat_project ON chat(project_id, updated_at);
+	`,
 ];
 
 export function openDb(path: string): Database {

@@ -9,6 +9,7 @@ import type {
 	RunItem,
 	Source,
 } from "@openaeo/engine";
+import type { ChatTurn } from "../api-types";
 import type { BrandCheck } from "../brand-check";
 
 export type EntityInput = { name: string; aliases: string[]; domains: string[] };
@@ -71,6 +72,15 @@ export type StoredAudit = {
 	own: boolean;
 };
 
+export type StoredChat = {
+	id: string;
+	projectId: string;
+	title: string;
+	turns: ChatTurn[];
+	createdAt: number;
+	updatedAt: number;
+};
+
 export type Awaitable<T> = T | Promise<T>;
 
 export interface Store {
@@ -124,5 +134,11 @@ export interface Store {
 	brandChecks: {
 		save(runId: string, projectId: string, checks: BrandCheck[]): Awaitable<void>;
 		listByRun(runId: string): Awaitable<BrandCheck[]>;
+	};
+	chats: {
+		list(projectId: string, limit: number): Awaitable<Omit<StoredChat, "turns">[]>;
+		get(id: string): Awaitable<StoredChat | null>;
+		save(chat: Pick<StoredChat, "id" | "projectId" | "title" | "turns">): Awaitable<StoredChat>;
+		remove(id: string): Awaitable<void>;
 	};
 }

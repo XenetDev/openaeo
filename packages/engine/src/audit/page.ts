@@ -56,6 +56,17 @@ function metaMap(root: HTMLElement): Map<string, string> {
 	return map;
 }
 
+export function pageText(html: string, max = 6000): string {
+	const root = parse(html);
+	for (const node of root.querySelectorAll("script, style, noscript, svg, iframe, nav, footer")) node.remove();
+	const body = root.querySelector("main") ?? root.querySelector("article") ?? root.querySelector("body") ?? root;
+	const text = body.structuredText
+		.replace(/[ \t]+/g, " ")
+		.replace(/\s*\n\s*/g, "\n")
+		.trim();
+	return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+}
+
 export function parsePage(url: string, html: string): PageModel {
 	let origin = "";
 	let host = "";

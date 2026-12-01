@@ -45,6 +45,8 @@ export const AskSchema = z.object({
 		.max(40)
 		.default([]),
 	engine: z.string().max(40).optional(),
+	chat: z.string().uuid().optional(),
+	stream: z.boolean().optional(),
 });
 export const CompetitorIdeasSchema = z.object({
 	name: z.string().trim().min(1, "name is required").max(200),

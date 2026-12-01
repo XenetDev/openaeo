@@ -1124,6 +1124,10 @@ body,
 	background: var(--aui-green, #5fc88a);
 }
 
+.oa-tone-bar i[data-tone="recommended"] {
+	background: var(--aui-blue, #0190fe);
+}
+
 .oa-tone-bar i[data-tone="neutral"] {
 	background: var(--faint);
 }

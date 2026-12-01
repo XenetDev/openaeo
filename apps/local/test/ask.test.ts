@@ -174,7 +174,8 @@ test("earlier replies and tracked question text are sent as quoted data", async 
 test("the assistant is told the sentiment score and what the product can do with tags and exports", async () => {
 	const { store, project } = await world();
 	const run = store.runs.latest(project.id);
-	for (const answer of store.answers.listByRun(run?.id as string)) store.answers.setSentiment(answer.id, "positive");
+	for (const answer of store.answers.listByRun(run?.id as string))
+		store.answers.setJudgement(answer.id, { sentiment: "positive" });
 	const prompt = buildAskPrompt(await askContext(store, project), [], "How is my sentiment?");
 	expect(prompt).toContain("Sentiment score 100 of 100");
 	expect(prompt).toMatch(/tags/i);

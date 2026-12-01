@@ -133,9 +133,9 @@ test("sentiment is scored from the labelled answers, overall, per engine and ove
 	const answers = store.answers.listByRun(run.id);
 	const claude = answers.filter((a) => a.engine === "claude-cli");
 	const codex = answers.filter((a) => a.engine === "codex-cli");
-	for (const answer of claude) store.answers.setSentiment(answer.id, "positive");
-	store.answers.setSentiment(codex[0]?.id as string, "neutral");
-	store.answers.setSentiment(codex[1]?.id as string, "negative");
+	for (const answer of claude) store.answers.setJudgement(answer.id, { sentiment: "positive" });
+	store.answers.setJudgement(codex[0]?.id as string, { sentiment: "neutral" });
+	store.answers.setJudgement(codex[1]?.id as string, { sentiment: "negative" });
 
 	const report = await buildReport(store, project.id);
 	expect(report.overall.sentiment).toEqual({ score: 63, positive: 2, neutral: 1, negative: 1 });

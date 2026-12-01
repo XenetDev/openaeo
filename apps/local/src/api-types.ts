@@ -73,11 +73,20 @@ export type PlanView = { steps: PlanStepView[]; done: number };
 
 export type SentimentView = { score: number | null; positive: number; neutral: number; negative: number };
 
+export type StandingView = { recommended: number; mentioned: number };
+
 export type ReportView = {
 	run: RunView | null;
 	basedOnRunId: string | null;
-	overall: { metrics: MetricsView; visibility: number; sentiment: SentimentView };
-	engines: { engine: string; metrics: MetricsView; visibility: number; sentiment: SentimentView; errors: number }[];
+	overall: { metrics: MetricsView; visibility: number; sentiment: SentimentView; standing: StandingView };
+	engines: {
+		engine: string;
+		metrics: MetricsView;
+		visibility: number;
+		sentiment: SentimentView;
+		standing: StandingView;
+		errors: number;
+	}[];
 	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean }[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
 	trend: {
@@ -109,6 +118,7 @@ export type AnswerView = {
 	citations: SourceView[];
 	sources: SourceView[];
 	sentiment: "positive" | "neutral" | "negative" | null;
+	recommended: boolean | null;
 	createdAt: number;
 	model: string | null;
 	inputTokens: number | null;

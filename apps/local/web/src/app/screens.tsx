@@ -28,6 +28,7 @@ const EMPTY_REPORT: ReportView = {
 		metrics: { answers: 0, mentionRate: 0, averageRank: null, rankScore: 0, shareOfVoice: 0, citationRate: 0 },
 		visibility: 0,
 		sentiment: { score: null, positive: 0, neutral: 0, negative: 0 },
+		standing: { recommended: 0, mentioned: 0 },
 	},
 	engines: [],
 	competitors: [],

@@ -66,6 +66,8 @@ export function OverviewScreen({
 	const m = overall.metrics;
 	const tone = overall.sentiment;
 	const labelled = tone.positive + tone.neutral + tone.negative;
+	const standing = overall.standing;
+	const judged = standing.recommended + standing.mentioned;
 	const running = run?.status === "running";
 	const usable = engines.filter((e) => e.available && e.enabled);
 	const blocked = engines.filter((e) => !e.available && e.id !== "openai");
@@ -363,6 +365,24 @@ export function OverviewScreen({
 									<i data-tone="positive" style={{ flexGrow: tone.positive }} />
 									<i data-tone="neutral" style={{ flexGrow: tone.neutral }} />
 									<i data-tone="negative" style={{ flexGrow: tone.negative }} />
+								</span>
+							</div>
+						) : null}
+						{judged > 0 ? (
+							<div className="oa-tone">
+								<span className="oa-tone-head">
+									<b>Recommended when you are named</b>
+									<small>
+										{standing.recommended} recommended · {standing.mentioned} only mentioned
+									</small>
+								</span>
+								<span
+									className="oa-tone-bar"
+									role="img"
+									aria-label={`${standing.recommended} answers recommend you, ${standing.mentioned} only mention you`}
+								>
+									<i data-tone="recommended" style={{ flexGrow: standing.recommended }} />
+									<i data-tone="neutral" style={{ flexGrow: standing.mentioned }} />
 								</span>
 							</div>
 						) : null}

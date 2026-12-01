@@ -63,7 +63,8 @@ export function PrintReport({ project, report, answers, prompts, engines, tag, o
 	const label = (id: string) => engineLabel(engines, id);
 	const order = enginesIn(answers);
 	const groups = groupByQuestion(answers, order, new Map(prompts.map((p) => [p.id, p.tags])));
-	const { metrics, visibility, sentiment } = report.overall;
+	const { metrics, visibility, sentiment, standing: picks } = report.overall;
+	const judged = picks.recommended + picks.mentioned;
 	const stats: [string, string][] = [
 		["Visibility score", visibility.toFixed(1)],
 		["Mentioned in", percent(metrics.mentionRate)],
@@ -71,6 +72,7 @@ export function PrintReport({ project, report, answers, prompts, engines, tag, o
 		["Average position", position(metrics.averageRank)],
 		["Share of voice", percent(metrics.shareOfVoice)],
 		["Sentiment", sentiment.score === null ? "–" : `${Math.round(sentiment.score)}`],
+		...(judged ? ([["Recommended in", `${picks.recommended} of ${judged}`]] as [string, string][]) : []),
 	];
 	const competitors = report.competitors.slice(0, TOP);
 	const domains = report.topDomains.slice(0, TOP);
@@ -270,6 +272,7 @@ function PrintAnswer({ answer, label, brand }: { answer: AnswerView; label: stri
 		answer.brandRank === null ? "Not named" : `Named ${ordinal(answer.brandRank)} of ${answer.mentions.length}`,
 		answer.brandCited ? "Your site cited" : "Your site not cited",
 		`Tone: ${tone(answer.sentiment)}`,
+		...(answer.recommended === null ? [] : [answer.recommended ? "Recommended" : "Only mentioned"]),
 		answer.searched ? `${answer.citations.length} sources` : "From memory",
 	];
 	return (

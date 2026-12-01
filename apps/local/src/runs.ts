@@ -2,7 +2,7 @@ import { match, type Provider, run as runEngine } from "@openaeo/engine";
 import { runBrandCheck } from "./brand-check";
 import { placeOf, userLocationOf, withLocation } from "./location";
 import { type Log, logError } from "./log";
-import { labelSentiment } from "./sentiment";
+import { judgeAnswers } from "./sentiment";
 import { createSerial } from "./serial";
 import type { Awaitable, Run, Store } from "./store/types";
 
@@ -75,8 +75,14 @@ export function createRunService(deps: RunServiceDeps) {
 				const mentioned = (await store.answers.listByRun(runId)).filter(
 					(a) => a.errorCode === null && a.brandRank !== null,
 				);
-				const labels = await labelSentiment(judge, project.name, mentioned, { signal: controller.signal, log });
-				for (const [id, label] of labels) await store.answers.setSentiment(id, label);
+				const textById = new Map(prompts.map((p) => [p.id, p.text]));
+				const judgements = await judgeAnswers(
+					judge,
+					project.name,
+					mentioned.map((a) => ({ id: a.id, text: a.text, question: textById.get(a.promptId) })),
+					{ signal: controller.signal, log },
+				);
+				for (const [id, judgement] of judgements) await store.answers.setJudgement(id, judgement);
 			}
 			if (deps.brandCheck && judge && !controller.signal.aborted) {
 				const checks = await runBrandCheck({ providers, judge, project, signal: controller.signal, log });

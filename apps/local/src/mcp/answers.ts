@@ -59,6 +59,7 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 				: `mentioned ${ordinal(a.brandRank)}${brands ? ` of ${count(a.mentions.length, "brand")}` : ""}`,
 			a.brandCited ? "own site cited" : "own site not cited",
 			a.sentiment ? `${a.sentiment} tone` : "",
+			a.recommended === null ? "" : a.recommended ? "recommended" : "named but not recommended",
 		]
 			.filter(Boolean)
 			.join(" · ");

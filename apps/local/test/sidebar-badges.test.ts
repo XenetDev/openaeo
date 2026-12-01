@@ -43,11 +43,11 @@ test("Prompts shows how many questions are tracked, quietly, against the plan's 
 	expect(sidebarBadges({ ...empty, prompts: [question(false)] }, 25).prompts).toBeUndefined();
 });
 
-test("Opportunities counts the questions where others are named, and shows nothing at zero", () => {
+test("Opportunities counts the questions where others are named, always in blue, and shows nothing at zero", () => {
 	const missed = [{ question: "a", engines: [], named: [] }];
 	expect(sidebarBadges({ ...empty, found: { missed } }).opportunities).toEqual({
 		text: "1",
-		tone: "warning",
+		tone: "info",
 		title: "1 question where others are named and you are not",
 	});
 	expect(sidebarBadges(empty).opportunities).toBeUndefined();

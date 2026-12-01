@@ -58,7 +58,7 @@ export function sidebarBadges(data: Counted, questionLimit: number | null = null
 	if (missed > 0)
 		add("opportunities", {
 			text: String(missed),
-			tone: "warning",
+			tone: "info",
 			title: `${missed} ${plural(missed, "question")} where others are named and you are not`,
 		});
 

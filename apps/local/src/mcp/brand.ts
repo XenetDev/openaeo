@@ -12,6 +12,9 @@ const websitesArg = NamesSchema.describe(
 const namesArg = NamesSchema.describe(
 	"Other names that also count as a mention: short forms and product names. Replaces the current list.",
 );
+const otherMeaningsArg = NamesSchema.describe(
+	"Words for something else that shares the brand's name, such as `film` or another company's full name. A mention of the brand in a sentence containing one of them is not counted. Replaces the current list.",
+);
 const locationArg = LocationSchema.describe(
 	"The city or area the brand's buyers are in, for example `London`. Give the country in `country`. An empty string clears it.",
 );
@@ -34,6 +37,7 @@ function toDomains(websites: string[]): string[] | string {
 const facts = (project: Project) => [
 	`  Websites: ${project.domains.map(oneLine).join(", ") || "none"}`,
 	`  Other names: ${project.aliases.map(oneLine).join(", ") || "none"}`,
+	`  Not to be confused with: ${project.otherMeanings.map(oneLine).join(", ") || "nothing"}`,
 	`  Country: ${countryName(project.country) || "not set"}`,
 	`  Location: ${project.location ? oneLine(project.location) : "not set"}`,
 ];
@@ -103,16 +107,24 @@ export function registerBrandTools({ server, store, resolve, words }: McpContext
 				name: EntitySchema.shape.name.optional().describe("A new name for the brand, as AI engines would write it."),
 				websites: websitesArg.optional(),
 				other_names: namesArg.optional(),
+				not_confused_with: otherMeaningsArg.optional(),
 				location: locationArg.optional(),
 				country: countryArg.optional(),
 			},
 			annotations: { readOnlyHint: false },
 		},
-		async ({ project, name, websites, other_names, location, country }) => {
+		async ({ project, name, websites, other_names, not_confused_with, location, country }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
-			if (name === undefined && !websites && !other_names && location === undefined && country === undefined)
-				return fail("Nothing to change: give a name, websites, other_names, country or location.");
+			if (
+				name === undefined &&
+				!websites &&
+				!other_names &&
+				!not_confused_with &&
+				location === undefined &&
+				country === undefined
+			)
+				return fail("Nothing to change: give a name, websites, other_names, not_confused_with, country or location.");
 			if (name && sameText(name) !== sameText(found.name)) {
 				const taken = (await store.projects.list()).some(
 					(p) => p.id !== found.id && sameText(p.name) === sameText(name),
@@ -127,6 +139,7 @@ export function registerBrandTools({ server, store, resolve, words }: McpContext
 				domains,
 				location: location === undefined ? found.location : cleanLocation(location),
 				country,
+				otherMeanings: not_confused_with,
 			});
 			if (!updated) return fail(`${found.name} could not be found any more. Use list_projects to see the brands.`);
 			return say(
@@ -148,12 +161,13 @@ export function registerBrandTools({ server, store, resolve, words }: McpContext
 				name: EntitySchema.shape.name.describe("The brand's name, as AI engines would write it."),
 				websites: websitesArg.optional(),
 				other_names: namesArg.optional(),
+				not_confused_with: otherMeaningsArg.optional(),
 				location: locationArg.optional(),
 				country: countryArg.optional(),
 			},
 			annotations: { readOnlyHint: false },
 		},
-		async ({ name, websites, other_names, location, country }) => {
+		async ({ name, websites, other_names, not_confused_with, location, country }) => {
 			const refusal = await limits.brands?.();
 			if (refusal) return fail(refusal);
 			if ((await store.projects.list()).some((p) => sameText(p.name) === sameText(name)))
@@ -166,6 +180,7 @@ export function registerBrandTools({ server, store, resolve, words }: McpContext
 				domains,
 				location,
 				country,
+				otherMeanings: not_confused_with,
 				competitors: [],
 				prompts: [],
 			});

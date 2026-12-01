@@ -286,6 +286,23 @@ export function SettingsScreen({ engines, settings, project, onSave, onSaveProje
 						</div>
 						<div className="ui-sg-row">
 							<span className="ui-sg-label">
+								<b>Not to be confused with</b>
+								<small>
+									Words for something else with the same name. A mention in a sentence with one of them is not counted,
+									from the next run
+								</small>
+							</span>
+							<TagInput
+								className="ui-sg-field"
+								aria-label="Not to be confused with"
+								value={project.otherMeanings}
+								onChange={(otherMeanings) => onSaveProject(entity({ otherMeanings }), "Saved")}
+								placeholder="Add a word"
+								max={20}
+							/>
+						</div>
+						<div className="ui-sg-row">
+							<span className="ui-sg-label">
 								<b>Websites</b>
 								<small>Your own sites. A link to one counts as being cited</small>
 							</span>

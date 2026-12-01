@@ -128,6 +128,7 @@ const MIGRATIONS = [
 	);
 	CREATE INDEX chat_project ON chat(project_id, updated_at);
 	`,
+	"ALTER TABLE project ADD COLUMN other_meanings TEXT NOT NULL DEFAULT '[]';",
 ];
 
 export function openDb(path: string): Database {

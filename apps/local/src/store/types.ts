@@ -13,8 +13,14 @@ import type { ChatTurn } from "../api-types";
 import type { BrandCheck } from "../brand-check";
 
 export type EntityInput = { name: string; aliases: string[]; domains: string[] };
-export type ProjectInput = EntityInput & { location?: string; country?: string };
-export type Project = EntityInput & { id: string; location: string; country: string; createdAt: number };
+export type ProjectInput = EntityInput & { location?: string; country?: string; otherMeanings?: string[] };
+export type Project = EntityInput & {
+	id: string;
+	location: string;
+	country: string;
+	otherMeanings: string[];
+	createdAt: number;
+};
 export type Competitor = EntityInput & { id: string; projectId: string };
 export type Prompt = {
 	id: string;

@@ -63,7 +63,9 @@ export function createRunService(deps: RunServiceDeps) {
 				location: userLocationOf(project),
 			});
 			for await (const item of items) {
-				const matched = item.ok ? match(item.answer, project, competitors) : null;
+				const matched = item.ok
+					? match(item.answer, { ...project, notWith: project.otherMeanings }, competitors)
+					: null;
 				await store.answers.save(runId, idByText.get(item.prompt) ?? "", item, matched);
 				await store.runs.increment(runId);
 				if ((await store.runs.get(runId))?.status !== "running") controller.abort();

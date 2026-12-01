@@ -26,8 +26,8 @@ export type EngineView = {
 	writes?: boolean;
 };
 export type EntityView = { name: string; aliases: string[]; domains: string[] };
-export type ProjectInput = EntityView & { location?: string; country?: string };
-export type ProjectView = EntityView & { id: string; location: string; country: string };
+export type ProjectInput = EntityView & { location?: string; country?: string; otherMeanings?: string[] };
+export type ProjectView = EntityView & { id: string; location: string; country: string; otherMeanings: string[] };
 export type PromptView = { id: string; text: string; active: boolean; tags: string[] };
 export type RunView = {
 	id: string;

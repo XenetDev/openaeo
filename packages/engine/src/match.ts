@@ -1,7 +1,7 @@
 import type { Answer } from "./types";
 import { sameSite, toDomain, URL_SOURCE } from "./url";
 
-export type Entity = { name: string; aliases?: string[]; domains?: string[] };
+export type Entity = { name: string; aliases?: string[]; domains?: string[]; notWith?: string[] };
 
 export type Mention = { entity: string; rank: number; firstIndex: number; count: number };
 
@@ -38,12 +38,22 @@ function siteOf(value: string): string | null {
 	return toDomain(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
 }
 
+const SENTENCE_END = /[.!?\n]/;
+
+function sentenceAround(text: string, index: number, length: number): string {
+	let start = index;
+	while (start > 0 && !SENTENCE_END.test(text[start - 1] ?? "")) start -= 1;
+	let end = index + length;
+	while (end < text.length && !SENTENCE_END.test(text[end] ?? "")) end += 1;
+	return text.slice(start, end);
+}
+
 export function match(
 	answer: Pick<Answer, "text" | "citations" | "sources">,
 	brand: Entity,
 	competitors: Entity[],
 ): MatchResult {
-	const entities: { name: string; terms: string[] }[] = [];
+	const entities: { name: string; terms: string[]; other: RegExp | null }[] = [];
 	const seen = new Set<string>();
 	for (const entity of [brand, ...competitors]) {
 		const name = entity.name.trim();
@@ -51,7 +61,8 @@ export function match(
 		if (!name || seen.has(key)) continue;
 		seen.add(key);
 		const terms = [name, ...(entity.aliases ?? []).map((a) => a.trim()).filter(Boolean)];
-		entities.push({ name, terms });
+		const others = (entity.notWith ?? []).map((word) => word.trim()).filter(Boolean);
+		entities.push({ name, terms, other: buildPattern(others) });
 	}
 
 	const lookup = new Map<string, Term>();
@@ -73,6 +84,11 @@ export function match(
 			const term = lookup.get(keyOf(hit[0]));
 			if (!term) continue;
 			if (term.firstChar !== null && hit[0][0] !== term.firstChar) continue;
+			const other = entities[term.entity]?.other;
+			if (other) {
+				other.lastIndex = 0;
+				if (other.test(sentenceAround(text, hit.index, hit[0].length))) continue;
+			}
 			const entry = found.get(term.entity);
 			if (entry) entry.count += 1;
 			else found.set(term.entity, { firstIndex: hit.index, count: 1 });

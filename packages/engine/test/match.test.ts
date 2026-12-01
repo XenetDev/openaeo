@@ -133,3 +133,46 @@ test("empty text gives no mentions", () => {
 	expect(result.brandRank).toBeNull();
 	expect(result.brandCited).toBe(false);
 });
+
+test("a mention in a sentence about something else with the same name is not counted", () => {
+	const matrix: Entity = { name: "Matrix", notWith: ["film", "Keanu Reeves", "spreadsheet"] };
+	const film = match(answer("The Matrix is a 1999 film. Cartrack is a popular tracker."), matrix, [
+		{ name: "Cartrack" },
+	]);
+	expect(film.brandMentioned).toBe(false);
+	expect(film.mentions.map((m) => m.entity)).toEqual(["Cartrack"]);
+
+	const both = match(
+		answer("The Matrix film starred Keanu Reeves.\nFor vehicle tracking, Matrix and Cartrack lead the market."),
+		matrix,
+		[{ name: "Cartrack" }],
+	);
+	expect(both.brandMentioned).toBe(true);
+	expect(both.mentions.find((m) => m.entity === "Matrix")?.count).toBe(1);
+	expect(both.brandRank).toBe(1);
+});
+
+test("the other meaning can be a longer name that contains the brand", () => {
+	const lumen: Entity = { name: "Lumen", notWith: ["Lumen Technologies", "telecom"] };
+	expect(match(answer("Lumen Technologies sells fibre. It is big."), lumen, []).brandMentioned).toBe(false);
+	expect(match(answer("Lumen Technologies sells fibre. Lumen is also an auth API."), lumen, []).brandMentioned).toBe(
+		true,
+	);
+});
+
+test("words for another meaning match whole words only, in any case", () => {
+	const matrix: Entity = { name: "Matrix", notWith: ["film"] };
+	expect(match(answer("Matrix was FILM of the year."), matrix, []).brandMentioned).toBe(false);
+	expect(match(answer("Matrix fits microfilm archives."), matrix, []).brandMentioned).toBe(true);
+});
+
+test("a competitor can have other meanings too, and a brand without any is unchanged", () => {
+	const result = match(answer("Apple pie is a dessert. Pipedrive beats Apple."), pipedrive, [
+		{ name: "Apple", notWith: ["pie", "fruit"] },
+	]);
+	expect(result.mentions.map((m) => [m.entity, m.count])).toEqual([
+		["Pipedrive", 1],
+		["Apple", 1],
+	]);
+	expect(match(answer("Pipedrive is a film."), { ...pipedrive, notWith: [] }, []).brandMentioned).toBe(true);
+});

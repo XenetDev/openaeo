@@ -1944,3 +1944,43 @@ body,
 .oa-thread > .ui-thinkc:has(.ui-thinkc__body[data-open="true"]) + .oa-reply {
 	margin-top: -4px;
 }
+
+.oa-loading {
+	display: contents;
+}
+
+.oa-skel-rows {
+	display: flex;
+	flex-direction: column;
+}
+
+.oa-skel-row {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	min-height: 40px;
+	border-top: 0.5px solid var(--line);
+}
+
+.oa-skel-row:first-child {
+	border-top: 0;
+}
+
+.oa-skel-stat .ui-statc__chart {
+	display: none;
+}
+
+.ui-as-start .oa-skel-chips {
+	margin-top: 20px;
+}
+
+.oa-skel-chips {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px 12px;
+}
+
+.oa-skel-chips[data-start] {
+	justify-content: flex-start;
+}

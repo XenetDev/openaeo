@@ -28,7 +28,7 @@ export const EntitySchema = z.object({
 const location = LocationSchema.optional();
 const country = CountrySchema.optional();
 
-export const ProjectSchema = EntitySchema.extend({ location, country });
+export const ProjectSchema = EntitySchema.extend({ location, country, otherMeanings: NamesSchema.optional() });
 
 export const CreateProjectSchema = ProjectSchema.extend({
 	competitors: z.array(EntitySchema).max(MAX_COMPETITORS).default([]),

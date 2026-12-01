@@ -79,10 +79,7 @@ function facts(answer: AnswerView, brand: string): [string, string][] {
 			: []),
 		...(answer.recommended === null
 			? []
-			: ([["How you appear", answer.recommended ? "Recommended" : "Mentioned, not recommended"]] as [
-					string,
-					string,
-				][])),
+			: ([["How you appear", answer.recommended ? "Recommended" : "Only mentioned"]] as [string, string][])),
 	];
 }
 

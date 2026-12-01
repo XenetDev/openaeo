@@ -272,7 +272,7 @@ function PrintAnswer({ answer, label, brand }: { answer: AnswerView; label: stri
 		answer.brandRank === null ? "Not named" : `Named ${ordinal(answer.brandRank)} of ${answer.mentions.length}`,
 		answer.brandCited ? "Your site cited" : "Your site not cited",
 		`Tone: ${tone(answer.sentiment)}`,
-		...(answer.recommended === null ? [] : [answer.recommended ? "Recommended" : "Mentioned, not recommended"]),
+		...(answer.recommended === null ? [] : [answer.recommended ? "Recommended" : "Only mentioned"]),
 		answer.searched ? `${answer.citations.length} sources` : "From memory",
 	];
 	return (

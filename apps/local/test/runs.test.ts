@@ -83,7 +83,7 @@ test("cancel keeps finished answers and marks the run interrupted", async () => 
 	const runs = createRunService({ store, providers: () => [slow.provider], concurrency: 1 });
 	const run = await runs.start(project.id);
 	await new Promise((resolve) => setTimeout(resolve, 45));
-	runs.cancel(run.id);
+	await runs.cancel(run.id);
 	const finished = await runs.wait(run.id);
 	expect(finished.status).toBe("interrupted");
 	const kept = store.answers.listByRun(run.id).length;
@@ -92,7 +92,7 @@ test("cancel keeps finished answers and marks the run interrupted", async () => 
 	expect(store.runs.active(project.id)).toBeNull();
 	const again = await runs.start(project.id);
 	expect(again.status).toBe("running");
-	runs.cancel(again.id);
+	await runs.cancel(again.id);
 });
 
 test("wait on an unknown or finished run resolves", async () => {
@@ -134,4 +134,82 @@ test("two starts at the same moment leave one run for the project", async () => 
 	expect(store.runs.list(project.id, 10).length).toBe(1);
 	if (first.status === "fulfilled") await runs.wait(first.value.id);
 	expect(slow.calls.length).toBe(1);
+});
+
+test("stopping a run that no worker holds any more marks it interrupted", async () => {
+	const store = freshStore();
+	const project = seed(store, ["a", "b"]);
+	const runs = createRunService({ store, providers: () => [fakeProvider("claude-cli", () => "x").provider] });
+	const orphan = store.runs.create(project.id, 2);
+	expect(store.runs.get(orphan.id)?.status).toBe("running");
+	await runs.cancel(orphan.id);
+	expect(store.runs.get(orphan.id)?.status).toBe("interrupted");
+	expect(store.runs.active(project.id)).toBeNull();
+});
+
+test("stopping a finished run leaves it as it was", async () => {
+	const store = freshStore();
+	const project = seed(store, ["a"]);
+	const runs = createRunService({ store, providers: () => [fakeProvider("claude-cli", () => "x").provider] });
+	const done = await runs.wait((await runs.start(project.id)).id);
+	expect(done.status).toBe("done");
+	await runs.cancel(done.id);
+	expect(store.runs.get(done.id)?.status).toBe("done");
+});
+
+test("a run that was stopped from somewhere else stops asking", async () => {
+	const store = freshStore();
+	const project = seed(store, ["a", "b", "c", "d", "e", "f"]);
+	const slow = fakeProvider("claude-cli", () => "x", 25);
+	const runs = createRunService({ store, providers: () => [slow.provider], concurrency: 1 });
+	const run = await runs.start(project.id);
+	await new Promise((resolve) => setTimeout(resolve, 35));
+	store.runs.finish(run.id, "interrupted");
+	const finished = await runs.wait(run.id);
+	expect(finished.status).toBe("interrupted");
+	expect(slow.calls.length).toBeLessThan(6);
+	expect(store.answers.listByRun(run.id).length).toBeGreaterThanOrEqual(1);
+});
+
+test("a run past its time limit stops, keeps its answers and can be started again", async () => {
+	const store = freshStore();
+	const project = seed(store, ["a", "b", "c", "d", "e", "f"]);
+	const slow = fakeProvider("claude-cli", () => "x", 30);
+	const runs = createRunService({ store, providers: () => [slow.provider], concurrency: 1, maxMs: 70 });
+	const finished = await runs.wait((await runs.start(project.id)).id);
+	expect(finished.status).toBe("interrupted");
+	const kept = store.answers.listByRun(finished.id).length;
+	expect(kept).toBeGreaterThanOrEqual(1);
+	expect(kept).toBeLessThan(6);
+	expect(store.runs.active(project.id)).toBeNull();
+});
+
+test("how many answers are asked at once can depend on the size of the run", async () => {
+	const store = freshStore();
+	const project = seed(store, ["a", "b", "c", "d"]);
+	let now = 0;
+	let most = 0;
+	const sizes: number[] = [];
+	const provider = fakeProvider("claude-cli", () => "x").provider;
+	const counted = {
+		...provider,
+		async ask(prompt: string, opts?: Parameters<typeof provider.ask>[1]) {
+			now += 1;
+			most = Math.max(most, now);
+			await new Promise((resolve) => setTimeout(resolve, 15));
+			now -= 1;
+			return provider.ask(prompt, opts);
+		},
+	};
+	const runs = createRunService({
+		store,
+		providers: () => [counted],
+		concurrency: (answers) => {
+			sizes.push(answers);
+			return 3;
+		},
+	});
+	expect((await runs.wait((await runs.start(project.id)).id)).status).toBe("done");
+	expect(sizes).toEqual([4]);
+	expect(most).toBe(3);
 });

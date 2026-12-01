@@ -193,7 +193,7 @@ export function App() {
 			projects={projects}
 			project={project}
 			page={page}
-			badges={data ? sidebarBadges(data) : undefined}
+			badges={data ? sidebarBadges(data, runtime.questionLimit) : undefined}
 			onPage={(next) => {
 				setCreating(false);
 				navigate(next);

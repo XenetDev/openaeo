@@ -1,12 +1,12 @@
-import type { AnswerView, FindingView, LatestAudit, OpportunitiesView, PageId, PlanView, PromptStatView } from "@api";
+import type { AnswerView, FindingView, LatestAudit, OpportunitiesView, PageId, PlanView, PromptView } from "@api";
 import { planProgress } from "./plan-progress";
 
-export type NavBadge = { text: string; tone: "danger" | "warning" | "info"; title: string };
+export type NavBadge = { text: string; tone: "danger" | "warning" | "info" | "neutral"; title: string };
 
 type Counted = {
 	plan: PlanView;
 	answers: Pick<AnswerView, "errorCode" | "brandRank">[];
-	stats: Pick<PromptStatView, "active" | "latest">[];
+	prompts: Pick<PromptView, "active">[];
 	found: Pick<OpportunitiesView, "missed">;
 	audit: {
 		audit: Pick<NonNullable<LatestAudit["audit"]>, "status"> | null;
@@ -25,7 +25,7 @@ function share(won: number, total: number, title: (won: number, total: number) =
 	};
 }
 
-export function sidebarBadges(data: Counted): Partial<Record<PageId, NavBadge>> {
+export function sidebarBadges(data: Counted, questionLimit: number | null = null): Partial<Record<PageId, NavBadge>> {
 	const badges: Partial<Record<PageId, NavBadge>> = {};
 	const add = (page: PageId, badge: NavBadge | null) => {
 		if (badge) badges[page] = badge;
@@ -43,15 +43,16 @@ export function sidebarBadges(data: Counted): Partial<Record<PageId, NavBadge>> 
 		),
 	);
 
-	const asked = data.stats.filter((stat) => stat.active && stat.latest !== null);
-	add(
-		"prompts",
-		share(
-			asked.filter((stat) => (stat.latest ?? 0) > 0).length,
-			asked.length,
-			(named, total) => `Named for ${named} of ${total} ${plural(total, "question")} in the latest run`,
-		),
-	);
+	const tracked = data.prompts.filter((prompt) => prompt.active).length;
+	const limit = questionLimit !== null && questionLimit > 0 ? questionLimit : null;
+	if (tracked > 0)
+		add("prompts", {
+			text: limit ? `${tracked}/${limit}` : String(tracked),
+			tone: "neutral",
+			title: limit
+				? `${tracked} of the ${limit} ${plural(limit, "question")} your plan can track`
+				: `${tracked} ${plural(tracked, "question")} tracked`,
+		});
 
 	const missed = data.found.missed.length;
 	if (missed > 0)

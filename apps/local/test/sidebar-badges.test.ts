@@ -5,11 +5,11 @@ const answer = (named: boolean, failed = false) => ({
 	errorCode: failed ? "failed" : null,
 	brandRank: named ? 2 : null,
 });
-const stat = (latest: number | null, active = true) => ({ active, latest });
+const question = (active = true) => ({ active });
 const empty = {
 	plan: { steps: [], done: 0 },
 	answers: [],
-	stats: [],
+	prompts: [],
 	found: { missed: [] },
 	audit: { audit: null, findings: [] },
 };
@@ -27,14 +27,20 @@ test("Answers shows how many answers name the brand, and ignores failed ones", (
 	expect(most.answers).toMatchObject({ text: "2/4", tone: "info" });
 });
 
-test("Prompts shows how many tracked questions the brand is named for", () => {
-	const badges = sidebarBadges({ ...empty, stats: [stat(0), stat(0.5), stat(0), stat(null), stat(1, false)] });
-	expect(badges.prompts).toEqual({
-		text: "1/3",
-		tone: "warning",
-		title: "Named for 1 of 3 questions in the latest run",
+test("Prompts shows how many questions are tracked, quietly, against the plan's limit when there is one", () => {
+	const prompts = [question(), question(), question(false)];
+	expect(sidebarBadges({ ...empty, prompts }).prompts).toEqual({
+		text: "2",
+		tone: "neutral",
+		title: "2 questions tracked",
 	});
-	expect(sidebarBadges({ ...empty, stats: [stat(null)] }).prompts).toBeUndefined();
+	expect(sidebarBadges({ ...empty, prompts }, 25).prompts).toEqual({
+		text: "2/25",
+		tone: "neutral",
+		title: "2 of the 25 questions your plan can track",
+	});
+	expect(sidebarBadges({ ...empty, prompts }, -1).prompts?.text).toBe("2");
+	expect(sidebarBadges({ ...empty, prompts: [question(false)] }, 25).prompts).toBeUndefined();
 });
 
 test("Opportunities counts the questions where others are named, and shows nothing at zero", () => {

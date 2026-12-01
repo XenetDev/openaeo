@@ -66,7 +66,7 @@ type FindingRow = {
 };
 
 type EntityRow = { id: string; name: string; aliases: string; domains: string };
-type ProjectRow = EntityRow & { location: string; country: string; created_at: number };
+type ProjectRow = EntityRow & { location: string; country: string; other_meanings: string; created_at: number };
 type CompetitorRow = EntityRow & { project_id: string };
 type BrandCheckRow = {
 	engine: string;
@@ -131,6 +131,7 @@ const toProject = (r: ProjectRow): Project => ({
 	domains: list(r.domains),
 	location: r.location,
 	country: cleanCountry(r.country),
+	otherMeanings: list(r.other_meanings),
 	createdAt: r.created_at,
 });
 const toCompetitor = (r: CompetitorRow): Competitor => ({
@@ -212,10 +213,11 @@ export function createStore(db: Database) {
 				domains: clean(input.domains),
 				location: cleanLocation(input.location ?? ""),
 				country: cleanCountry(input.country ?? ""),
+				otherMeanings: clean(input.otherMeanings ?? []),
 				createdAt: Date.now(),
 			};
 			db.query(
-				"INSERT INTO project (id, name, aliases, domains, location, country, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+				"INSERT INTO project (id, name, aliases, domains, location, country, other_meanings, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 			).run(
 				project.id,
 				project.name,
@@ -223,6 +225,7 @@ export function createStore(db: Database) {
 				JSON.stringify(project.domains),
 				project.location,
 				project.country,
+				JSON.stringify(project.otherMeanings),
 				project.createdAt,
 			);
 			return project;
@@ -231,13 +234,14 @@ export function createStore(db: Database) {
 			const name = input.name.trim();
 			if (!name) throw new Error("A project needs a name.");
 			db.query(
-				"UPDATE project SET name = ?, aliases = ?, domains = ?, location = COALESCE(?, location), country = COALESCE(?, country) WHERE id = ?",
+				"UPDATE project SET name = ?, aliases = ?, domains = ?, location = COALESCE(?, location), country = COALESCE(?, country), other_meanings = COALESCE(?, other_meanings) WHERE id = ?",
 			).run(
 				name,
 				JSON.stringify(clean(input.aliases)),
 				JSON.stringify(clean(input.domains)),
 				input.location === undefined ? null : cleanLocation(input.location),
 				input.country === undefined ? null : cleanCountry(input.country),
+				input.otherMeanings === undefined ? null : JSON.stringify(clean(input.otherMeanings)),
 				id,
 			);
 			return projects.get(id);

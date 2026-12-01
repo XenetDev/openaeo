@@ -11,6 +11,7 @@ const project = {
 	domains: ["pipedrive.com"],
 	location: "",
 	country: "",
+	otherMeanings: [],
 	createdAt: 0,
 };
 

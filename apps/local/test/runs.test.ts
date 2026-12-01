@@ -213,3 +213,33 @@ test("how many answers are asked at once can depend on the size of the run", asy
 	expect(sizes).toEqual([4]);
 	expect(most).toBe(3);
 });
+
+test("a mention that is about something else with the same name is not counted for the brand", async () => {
+	const store = freshStore();
+	const project = store.projects.create({
+		name: "Matrix",
+		aliases: [],
+		domains: ["matrix.example"],
+		otherMeanings: ["film", "Keanu Reeves"],
+	});
+	store.prompts.add(project.id, ["best vehicle tracker?", "what is the matrix?"]);
+	const engine = fakeProvider("claude-cli", (prompt) =>
+		prompt.includes("tracker")
+			? "Matrix and Cartrack are the two most used trackers."
+			: "The Matrix is a 1999 film starring Keanu Reeves.",
+	);
+	const runs = createRunService({ store, providers: () => [engine.provider] });
+	const run = await runs.wait((await runs.start(project.id)).id);
+	const named = store.answers.listByRun(run.id).map((answer) => answer.brandRank !== null);
+	expect(named.filter(Boolean).length).toBe(1);
+
+	const updated = store.projects.update(project.id, { name: "Matrix", aliases: [], domains: ["matrix.example"] });
+	expect(updated?.otherMeanings).toEqual(["film", "Keanu Reeves"]);
+	const cleared = store.projects.update(project.id, {
+		name: "Matrix",
+		aliases: [],
+		domains: ["matrix.example"],
+		otherMeanings: [" film ", "film", ""],
+	});
+	expect(cleared?.otherMeanings).toEqual(["film"]);
+});

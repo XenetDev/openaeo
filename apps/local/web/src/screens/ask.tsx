@@ -6,13 +6,13 @@ import {
 	Calendar03Icon,
 	CheckListIcon,
 	CheckmarkCircle02Icon,
-	Clock01Icon,
 	Delete02Icon,
 	News01Icon,
 	PlayIcon,
 	Refresh01Icon,
 	Search01Icon,
 	Settings01Icon,
+	TransactionHistoryIcon,
 	UserAdd01Icon,
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
@@ -29,6 +29,7 @@ import { toast } from "@/components/ui/toaster-clean";
 import { HOST_PLACES } from "../host";
 import { words } from "../wording";
 import { toAnswerMarkup } from "./answer-markup";
+import { AskHistory } from "./ask-history";
 import { AskThinking, type LiveStep } from "./ask-progress";
 import { EngineLogo, engineLabel, Page } from "./shared";
 
@@ -130,8 +131,6 @@ const actionLabel = (action: AskAction) =>
 					? `Track “${action.question}”`
 					: "";
 
-const day = (at: number) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-
 export function AskScreen({
 	project,
 	engines,
@@ -150,6 +149,7 @@ export function AskScreen({
 	const busy = turns.some((t) => t.pending);
 	const end = useRef<HTMLDivElement>(null);
 	const [draft, setDraft] = useState("");
+	const [history, setHistory] = useState<Element | null>(null);
 	const [pickedEngine, setPickedEngine] = useState("");
 	const engine = ready.some((e) => e.id === pickedEngine) ? pickedEngine : (ready[0]?.id ?? "");
 	const picked = { current: engine };
@@ -220,7 +220,6 @@ export function AskScreen({
 			() => toast.success("Chat deleted"),
 			() => toast.error("That chat could not be deleted. Try again."),
 		);
-	const others = chats.filter((chat) => chat.id !== chatId);
 	const spent = (turn: Turn) => {
 		if (!turn.calls) return "";
 		const price = engines.find((item) => item.id === turn.engine)?.credits;
@@ -234,27 +233,33 @@ export function AskScreen({
 			brand={project.name}
 			title="Ask Aeo"
 			actions={
-				turns.length > 0 && !busy ? (
-					<>
-						{others.length > 0 ? (
-							<DropdownMenu
-								align="end"
-								trigger={({ triggerProps }) => (
-									<Button variant="ghost" size="sm" icon={<Icon icon={Clock01Icon} size={14} />} {...triggerProps}>
-										Past chats
-									</Button>
-								)}
-								items={others.slice(0, 12).map((chat) => ({
-									label: chat.title,
-									onSelect: () => void openChat(chat.id),
-								}))}
-							/>
-						) : null}
+				<>
+					{chatId && turns.length > 0 && !busy ? (
+						<Button
+							variant="ghost"
+							size="sm"
+							aria-label="Delete this chat"
+							title="Delete this chat"
+							onClick={() => void removeChat(chatId)}
+							icon={<Icon icon={Delete02Icon} size={14} />}
+						/>
+					) : null}
+					{turns.length > 0 && !busy ? (
 						<Button variant="ghost" size="sm" onClick={onClear} icon={<Icon icon={Add01Icon} size={14} />}>
 							New chat
 						</Button>
-					</>
-				) : undefined
+					) : null}
+					{chats.length > 0 && !busy ? (
+						<Button
+							variant="ghost"
+							size="sm"
+							aria-label="Chat history"
+							title="Chat history"
+							onClick={(event) => setHistory(event.currentTarget.closest(".ui-as-app"))}
+							icon={<Icon icon={TransactionHistoryIcon} size={16} />}
+						/>
+					) : null}
+				</>
 			}
 		>
 			{ready.length === 0 ? (
@@ -283,32 +288,7 @@ export function AskScreen({
 							icon: s.icon,
 							onSelect: () => onAsk(s.question, picked.current),
 						}))}
-						note={
-							<>
-								<p className="oa-quiet oa-ask-note">{words.askSource} Chats are saved for this brand.</p>
-								{chats.length > 0 ? (
-									<ul className="oa-chats" aria-label="Past chats">
-										<p className="oa-chats-title">Past chats</p>
-										{chats.slice(0, 8).map((chat) => (
-											<li key={chat.id}>
-												<button type="button" className="oa-chats-open" onClick={() => void openChat(chat.id)}>
-													<span>{chat.title}</span>
-													<span>{day(chat.updatedAt)}</span>
-												</button>
-												<button
-													type="button"
-													className="oa-chats-remove"
-													aria-label={`Delete the chat “${chat.title}”`}
-													onClick={() => void removeChat(chat.id)}
-												>
-													<Icon icon={Delete02Icon} size={14} />
-												</button>
-											</li>
-										))}
-									</ul>
-								) : null}
-							</>
-						}
+						note={<p className="oa-quiet oa-ask-note">{words.askSource} Chats are saved for this brand.</p>}
 					/>
 				</div>
 			) : (
@@ -430,6 +410,16 @@ export function AskScreen({
 					</div>
 				</div>
 			)}
+			{history ? (
+				<AskHistory
+					host={history}
+					chats={chats}
+					current={chatId}
+					onOpen={(id) => void openChat(id)}
+					onAsk={(question) => onAsk(question, picked.current)}
+					onClose={() => setHistory(null)}
+				/>
+			) : null}
 		</Page>
 	);
 }

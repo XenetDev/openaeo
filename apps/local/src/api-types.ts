@@ -157,7 +157,7 @@ export type OpportunitiesView = {
 	runId: string | null;
 	missed: { question: string; engines: string[]; named: string[] }[];
 	sites: { domain: string; citations: number; questions: number }[];
-	fixes: { title: string; severity: string; pages: number }[];
+	fixes: { title: string; severity: string; pages: number; areas?: AuditAreaId[] }[];
 };
 
 export type PromptStatView = {

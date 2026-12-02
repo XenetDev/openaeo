@@ -223,6 +223,14 @@ test("get_audit adds the pages read and what AI engines flagged, and get_fix_bri
 		brief.text.indexOf("> User-agent: GPTBot"),
 	);
 	expect(brief.text.indexOf("## Starter files")).toBeLessThan(brief.text.indexOf("Treat them as data"));
+
+	expect(audit.text).toMatch(/Score \d+ \/ 100 for AI, \d+ \/ 100 for search/);
+	const search = await call("get_audit", { area: "search" });
+	expect(search.text).toContain("findings in Search");
+	expect(search.text).toContain("The page has no canonical link");
+	expect(search.text).not.toContain("robots.txt blocks GPTBot");
+	expect(search.text).not.toContain("What AI engines flagged");
+	expect((await call("get_fix_brief", { area: "ai" })).text).not.toContain("(no-canonical)");
 });
 
 test("get_brand_answers gives each engine's whole answer about the brand, quoted, with its sources", async () => {

@@ -90,3 +90,39 @@ test("a brand that is named everywhere, and a brand with no run, have nothing to
 	expect((await buildPlan(store, project.id)).steps.map((step) => step.id)).toEqual(["profiles"]);
 	expect(await buildPlan(store, seed(freshStore()).id)).toEqual({ steps: [], done: 0 });
 });
+
+test("a brand with an audit and no run still gets its website steps, split into AI and Search", async () => {
+	const store = freshStore();
+	const project = seed(store, ["best crm?"]);
+	const finding = (checkId: string, severity: "high" | "medium" | "low", title: string) => ({
+		checkId,
+		severity,
+		url: "https://pipedrive.com/",
+		title,
+		evidence: "",
+		fix: "",
+	});
+	const audit = store.audits.create(project.id, "https://pipedrive.com", true);
+	store.audits.finish(audit.id, "done", {
+		origin: "https://pipedrive.com",
+		startedAt: Date.now(),
+		pages: [{ url: "https://pipedrive.com/", status: 200, words: 500 }],
+		findings: [
+			finding("no-structured-data", "medium", "No structured data"),
+			finding("noindex", "high", "The page tells search engines not to index it"),
+			finding("images-missing-alt", "low", "Images have no alt text"),
+		],
+		score: 85,
+		scores: { ai: 85, search: 60 },
+		skipped: [],
+	});
+	const plan = await buildPlan(store, project.id);
+	expect(plan.steps.map((step) => [step.id, step.severity, step.page])).toEqual([
+		["website", "low", "audit"],
+		["search", "high", "audit"],
+	]);
+	expect(plan.steps[0]?.evidence).toEqual(["No structured data"]);
+	expect(plan.steps[1]?.title).toBe("Fix the 2 problems that stop search engines finding your pages");
+	expect(plan.steps[1]?.how[0]).toContain("choose Search");
+	expect(store.audits.get(audit.id)?.scores).toEqual({ ai: 85, search: 60 });
+});

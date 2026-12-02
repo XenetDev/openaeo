@@ -38,7 +38,7 @@ const Rows = ({ count, columns = 2 }: { count: number; columns?: number }) => (
 );
 
 const Stats = ({ items }: { items: [label: string, footer: string][] }) => (
-	<div className="oa-cols-3">
+	<div className={items.length === 4 ? "oa-cols-4" : "oa-cols-3"}>
 		{items.map(([label, footer]) => (
 			<StatCard key={label} className="oa-skel-stat" label={label} value="" loading footer={footer} />
 		))}
@@ -114,12 +114,13 @@ const BODIES: Partial<Record<PageId, (brand: string) => ReactNode>> = {
 	audit: () => (
 		<>
 			<Hero
-				title="Can AI read your website?"
-				text="Reads up to 25 pages the way an AI crawler does and shows what stops engines quoting you."
+				title="Can AI and search engines read your website?"
+				text="Reads up to 100 pages the way a crawler does and shows what stops engines finding and quoting you."
 			/>
 			<Stats
 				items={[
-					["Audit score", "Covers your website only"],
+					["AI score", "Covers your website only"],
+					["Search score", "Ready for Google and Bing"],
 					["Pages read", "All readable"],
 					["Findings", "On your site"],
 				]}

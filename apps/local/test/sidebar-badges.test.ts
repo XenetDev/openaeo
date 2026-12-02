@@ -58,6 +58,7 @@ test("Audit counts distinct problems once the audit is done, red when any is ser
 		{ title: "No llms.txt", severity: "medium" as const },
 		{ title: "Blocked crawler", severity: "high" as const },
 		{ title: "Blocked crawler", severity: "high" as const },
+		{ title: "Images have no alt text", severity: "low" as const },
 	];
 	expect(sidebarBadges({ ...empty, audit: { audit: { status: "done" }, findings } }).audit).toEqual({
 		text: "2",

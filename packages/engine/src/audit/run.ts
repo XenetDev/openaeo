@@ -31,6 +31,7 @@ export type RunAuditOptions = {
 
 const WEIGHT: Record<Severity, number> = { high: 12, medium: 5, low: 2 };
 const MAX_DEPTH = 3;
+export const DEFAULT_MAX_PAGES = 100;
 const NOT_A_PAGE = "This address is not a web page.";
 const FETCH_MESSAGES: Record<string, string> = {
 	bad_url: "That is not a web address.",
@@ -98,7 +99,7 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 	}
 
 	const startedAt = (o.now ?? Date.now)();
-	const maxPages = Math.max(1, Math.floor(o.maxPages ?? 25));
+	const maxPages = Math.max(1, Math.floor(o.maxPages ?? DEFAULT_MAX_PAGES));
 	const concurrency = Math.max(1, Math.floor(o.concurrency ?? 4));
 	const homeUrl = `${origin}/`;
 	const tryGet = async (url: string) => {

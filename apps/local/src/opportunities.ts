@@ -1,11 +1,11 @@
-import { sameSite, toDomain } from "@openaeo/engine";
+import { type AuditArea, areasOf, sameSite, toDomain } from "@openaeo/engine";
 import type { Store } from "./store/types";
 
 export type Opportunities = {
 	runId: string | null;
 	missed: { question: string; engines: string[]; named: string[] }[];
 	sites: { domain: string; citations: number; questions: number }[];
-	fixes: { title: string; severity: string; pages: number }[];
+	fixes: { title: string; severity: string; pages: number; areas: AuditArea[] }[];
 };
 
 const SEVERITY_ORDER = ["high", "medium", "low"];
@@ -66,9 +66,13 @@ export async function buildOpportunities(store: Store, projectId: string): Promi
 async function auditFixes(store: Store, projectId: string): Promise<Opportunities["fixes"]> {
 	const audit = await store.audits.latest(projectId, { ownOnly: true });
 	if (audit?.status !== "done") return [];
-	const groups = new Map<string, { severity: string; pages: number }>();
+	const groups = new Map<string, { severity: string; pages: number; areas: AuditArea[] }>();
 	for (const finding of await store.audits.findings(audit.id))
-		groups.set(finding.title, { severity: finding.severity, pages: (groups.get(finding.title)?.pages ?? 0) + 1 });
+		groups.set(finding.title, {
+			severity: finding.severity,
+			pages: (groups.get(finding.title)?.pages ?? 0) + 1,
+			areas: areasOf(finding.checkId),
+		});
 	return [...groups.entries()]
 		.map(([title, info]) => ({ title, ...info }))
 		.sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity) || b.pages - a.pages);

@@ -1,4 +1,4 @@
-import type { AskAction, PageId, ProjectView, ReportView } from "@api";
+import type { AskAction, AuditAreaId, PageId, ProjectView, ReportView } from "@api";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/toaster-clean";
 import { api } from "../api";
@@ -63,7 +63,7 @@ export type ScreenContext = {
 	act: (work: () => Promise<unknown>) => Promise<void>;
 	startRun: () => Promise<void>;
 	cancelRun: () => Promise<void>;
-	copyBrief: () => void;
+	copyBrief: (area?: AuditAreaId) => void;
 	trackQuestion: (text: string) => void;
 };
 

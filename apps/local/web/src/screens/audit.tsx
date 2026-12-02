@@ -1,4 +1,4 @@
-import type { ArtefactsView, AuditView, FindingView, PlanStepView, ProjectView } from "@api";
+import type { ArtefactsView, AuditAreaId, AuditView, FindingView, PlanStepView, ProjectView } from "@api";
 import {
 	ArrowDown01Icon,
 	ArrowRight02Icon,
@@ -30,14 +30,15 @@ type Props = {
 	defaultUrl: string;
 	onRun: (url: string) => unknown;
 	onCancel: () => unknown;
-	onCopyBrief: () => void;
+	onCopyBrief: (area?: AuditAreaId) => void;
 	flagged: PlanStepView[];
 	onPlan: () => void;
 };
 
-const AREAS: { id: string; name: string; checks: string[] }[] = [
+const AREAS: { id: string; area: AuditAreaId; name: string; checks: string[] }[] = [
 	{
 		id: "access",
+		area: "ai",
 		name: "Crawler access",
 		checks: [
 			"crawler-blocked",
@@ -49,14 +50,21 @@ const AREAS: { id: string; name: string; checks: string[] }[] = [
 			"site-unreachable",
 		],
 	},
-	{ id: "content", name: "Readable content", checks: ["js-only-content", "no-h1", "missing-title-or-description"] },
+	{
+		id: "content",
+		area: "ai",
+		name: "Readable content",
+		checks: ["js-only-content", "no-h1", "missing-title-or-description"],
+	},
 	{
 		id: "data",
+		area: "ai",
 		name: "Structured data",
 		checks: ["no-structured-data", "invalid-structured-data", "no-organization-schema", "faq-without-schema"],
 	},
 	{
 		id: "answers",
+		area: "ai",
 		name: "Answers and trust",
 		checks: [
 			"no-direct-answer",
@@ -67,6 +75,53 @@ const AREAS: { id: string; name: string; checks: string[] }[] = [
 			"no-outbound-citations",
 		],
 	},
+	{
+		id: "indexing",
+		area: "search",
+		name: "Indexing",
+		checks: [
+			"search-bot-blocked",
+			"noindex",
+			"canonical-mismatch",
+			"no-canonical",
+			"sitemap-missing",
+			"sitemap-not-in-robots",
+			"sitemap-broken-page",
+			"not-https",
+			"hreflang-no-self",
+		],
+	},
+	{
+		id: "links",
+		area: "search",
+		name: "Links and redirects",
+		checks: ["broken-internal-link", "redirect-chain", "orphan-page", "page-server-error"],
+	},
+	{
+		id: "titles",
+		area: "search",
+		name: "Titles and content",
+		checks: [
+			"duplicate-title",
+			"duplicate-description",
+			"title-length",
+			"description-length",
+			"multiple-h1",
+			"thin-content",
+			"images-missing-alt",
+		],
+	},
+	{
+		id: "setup",
+		area: "search",
+		name: "Page setup",
+		checks: ["no-viewport", "mixed-content", "no-lang", "no-open-graph"],
+	},
+];
+const TABS: { value: "all" | AuditAreaId; label: string; what: string }[] = [
+	{ value: "all", label: "All", what: "" },
+	{ value: "ai", label: "AI", what: "AI " },
+	{ value: "search", label: "Search", what: "search " },
 ];
 const SEVERITY = { high: "critical", medium: "warning", low: "note" } as const;
 const SEVERITIES = ["high", "medium", "low"] as const;
@@ -78,7 +133,7 @@ const LEVELS = [
 		label: "High",
 		tone: "danger",
 		mark: <HighMark />,
-		note: "These stop AI engines from reading or using the site.",
+		note: "These stop AI or search engines from reading or using the site.",
 	},
 	{
 		id: "medium",
@@ -186,7 +241,7 @@ function FixCard({ count, own, onCopyBrief }: { count: number; own: boolean; onC
 export function AuditScreen({
 	project,
 	audit,
-	findings,
+	findings: all,
 	artefacts,
 	defaultUrl,
 	onRun,
@@ -197,6 +252,7 @@ export function AuditScreen({
 }: Props) {
 	const [url, setUrl] = useState(defaultUrl);
 	const [showFlagged, setShowFlagged] = useState(false);
+	const [tab, setTab] = useState<"all" | AuditAreaId>("all");
 	const running = audit?.status === "running";
 	const [starting, start] = usePending(onRun);
 	const [stopping, stop] = usePending(onCancel);
@@ -204,7 +260,12 @@ export function AuditScreen({
 	const read = (audit?.pages.length ?? 0) - unread.length;
 	const at = audit?.finishedAt ?? audit?.startedAt ?? 0;
 
-	const agents: FindingAgent[] = AREAS.map((area) => {
+	const areasOf = (finding: FindingView): AuditAreaId[] => finding.areas ?? ["ai"];
+	const within = (area: AuditAreaId) => all.filter((finding) => areasOf(finding).includes(area));
+	const findings = tab === "all" ? all : within(tab);
+	const fromAnswers = tab === "search" ? [] : flagged;
+	const groups = AREAS.filter((area) => tab === "all" || area.area === tab);
+	const agents: FindingAgent[] = groups.map((area) => {
 		const count = findings.filter((f) => area.checks.includes(f.checkId)).length;
 		return {
 			id: area.id,
@@ -223,7 +284,7 @@ export function AuditScreen({
 		})
 		.map((f, i) => ({
 			id: `${f.checkId}-${i}`,
-			agentId: AREAS.find((a) => a.checks.includes(f.checkId))?.id ?? "answers",
+			agentId: groups.find((a) => a.checks.includes(f.checkId))?.id ?? groups[0]?.id ?? "answers",
 			title: f.title,
 			severity: SEVERITY[f.severity],
 			location: pathOf(f.url),
@@ -233,8 +294,8 @@ export function AuditScreen({
 	return (
 		<Page brand={project.name} title="Audit">
 			<section className="oa-audit-hero" data-tall={!audit || undefined}>
-				<h2>Can AI read your website?</h2>
-				<p>Reads up to 25 pages the way an AI crawler does and shows what stops engines quoting you.</p>
+				<h2>Can AI and search engines read your website?</h2>
+				<p>Reads up to 100 pages the way a crawler does and shows what stops engines finding and quoting you.</p>
 				<PillField
 					icon={Globe02Icon}
 					label="Website to check"
@@ -265,17 +326,17 @@ export function AuditScreen({
 				) : (
 					<div className="oa-crawlers">
 						<span>Checks access for</span>
-						{["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"].map((bot) => (
+						{["GPTBot", "ClaudeBot", "PerplexityBot", "Googlebot"].map((bot) => (
 							<Badge key={bot}>{bot}</Badge>
 						))}
-						<span>and 7 more</span>
+						<span>and 8 more</span>
 					</div>
 				)}
 			</section>
 
 			{!audit ? null : running ? (
-				<div className="oa-cols-3">
-					{["Audit score", "Pages read", "Findings"].map((label) => (
+				<div className="oa-cols-4">
+					{["AI score", "Search score", "Pages read", "Findings"].map((label) => (
 						<StatCard key={label} label={label} value="" change={0} loading />
 					))}
 				</div>
@@ -298,13 +359,21 @@ export function AuditScreen({
 							/>
 						</Card>
 					) : null}
-					<div className="oa-cols-3">
+					<div className={audit.scores ? "oa-cols-4" : "oa-cols-3"}>
 						<StatCard
-							label="Audit score"
+							label={audit.scores ? "AI score" : "Audit score"}
 							value={audit.score ?? 0}
 							format={(n) => `${Math.round(n)} / 100`}
 							footer="Covers your website only. It does not predict whether AI names you."
 						/>
+						{audit.scores ? (
+							<StatCard
+								label="Search score"
+								value={audit.scores.search}
+								format={(n) => `${Math.round(n)} / 100`}
+								footer="How ready your pages are for Google and Bing to index."
+							/>
+						) : null}
 						<StatCard
 							label="Pages read"
 							value={read}
@@ -312,12 +381,25 @@ export function AuditScreen({
 						/>
 						<StatCard
 							label="Findings"
-							value={findings.length + flagged.length}
-							footer={`${findings.length} on your site · ${flagged.length} from AI answers · ${when(audit.startedAt)}`}
+							value={all.length + flagged.length}
+							footer={`${all.length} on your site · ${flagged.length} from AI answers · ${when(audit.startedAt)}`}
 						/>
 					</div>
 
-					{flagged.length > 0 ? (
+					{audit.scores && all.length > 0 ? (
+						<SegmentedControl
+							aria-label="Which findings to show"
+							size="sm"
+							value={tab}
+							onChange={setTab}
+							options={TABS.map((entry) => ({
+								value: entry.value,
+								label: `${entry.label} ${entry.value === "all" ? all.length : within(entry.value).length}`,
+							}))}
+						/>
+					) : null}
+
+					{fromAnswers.length > 0 ? (
 						<Card className="oa-flagged-card">
 							<CardHeader
 								icon={<AgentMark />}
@@ -374,7 +456,11 @@ export function AuditScreen({
 					) : null}
 
 					{findings.length === 0 ? (
-						<EmptyState icon={CheckListIcon} title="No problems found" text="Every check passed on the pages read." />
+						<EmptyState
+							icon={CheckListIcon}
+							title="No problems found"
+							text={`Every ${TABS.find((entry) => entry.value === tab)?.what ?? ""}check passed on the pages read.`}
+						/>
 					) : (
 						<>
 							<div className="oa-cols-2">
@@ -385,7 +471,11 @@ export function AuditScreen({
 									rows={Math.min(6, feed.length)}
 									now={at}
 								/>
-								<FixCard count={findings.length + flagged.length} own={audit.own !== false} onCopyBrief={onCopyBrief} />
+								<FixCard
+									count={findings.length + fromAnswers.length}
+									own={audit.own !== false}
+									onCopyBrief={() => onCopyBrief(tab === "all" ? undefined : tab)}
+								/>
 							</div>
 							{LEVELS.map((level) => {
 								const groups = new Map<string, FindingView[]>();
@@ -457,7 +547,7 @@ export function AuditScreen({
 								title="Not checked"
 								description={
 									audit.skipped > 0
-										? `${audit.skipped} more pages were not checked, because an audit reads 25 pages at most.`
+										? `${audit.skipped} more pages were not checked, because the audit reached its page or time limit.`
 										: undefined
 								}
 							/>

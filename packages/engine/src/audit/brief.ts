@@ -1,3 +1,4 @@
+import { type AuditArea, inArea } from "./catalog";
 import { AI_CRAWLERS, type Finding, type Severity } from "./checks";
 import type { AuditResult } from "./run";
 
@@ -28,20 +29,24 @@ export function groupFindings(findings: Finding[]): Group[] {
 	);
 }
 
-export function buildFixBrief(result: AuditResult, o: { maxFindings?: number } = {}): string {
+const AREA_NAMES: Record<AuditArea, string> = { ai: "AI", search: "Search" };
+
+export function buildFixBrief(result: AuditResult, o: { maxFindings?: number; area?: AuditArea } = {}): string {
 	const read = result.pages.filter((p) => !p.error).length;
+	const { area } = o;
+	const findings = area ? result.findings.filter((finding) => inArea(finding.checkId, area)) : result.findings;
 	const head = [
-		`# AEO fix brief for ${result.origin}`,
-		`Score: ${result.score}/100 · ${read} pages read · ${result.findings.length} findings`,
+		`# OpenAEO fix brief for ${result.origin}`,
+		`Score: ${result.scores.ai}/100 for AI, ${result.scores.search}/100 for search · ${read} pages read · ${findings.length} findings${area ? ` in ${AREA_NAMES[area]}` : ""}`,
 		"",
 	];
-	if (result.findings.length === 0) return [...head, "No problems found on the site."].join("\n");
+	if (findings.length === 0) return [...head, "No problems found on the site."].join("\n");
 
-	const groups = groupFindings(result.findings);
+	const groups = groupFindings(findings);
 	const shown = groups.slice(0, o.maxFindings ?? 40);
 	const lines = [
 		...head,
-		"These are Answer Engine Optimization problems found on the live site. Fix them in the site's source, most severe first.",
+		"These problems were found on the live site. They stop AI engines and search engines reading, indexing or quoting it. Fix them in the site's source, most severe first.",
 		"Make the smallest change that fixes each one, keep visible text and structured data consistent, and do not invent facts about the business.",
 		"",
 		"## Findings",

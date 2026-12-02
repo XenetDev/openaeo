@@ -1,4 +1,4 @@
-import { artefacts } from "@openaeo/engine";
+import { AUDIT_AREAS, type AuditArea, areasOf, artefacts } from "@openaeo/engine";
 import type { AuditView, LatestAudit, Ok } from "../../api-types";
 import { AuditError, resultOf } from "../../audits";
 import { buildBrief } from "../../brief";
@@ -35,7 +35,7 @@ export function auditRoutes({ store, audits }: ApiDeps): Route[] {
 			const own = audit.status === "done" && audit.own;
 			return json<LatestAudit>({
 				audit,
-				findings,
+				findings: findings.map((finding) => ({ ...finding, areas: areasOf(finding.checkId) })),
 				artefacts: own ? artefacts(resultOf(audit, findings), { name: project.name }) : {},
 			});
 		}),
@@ -43,11 +43,13 @@ export function auditRoutes({ store, audits }: ApiDeps): Route[] {
 			audits.cancel((await requireAudit(params.id as string)).id);
 			return json<Ok>({ ok: true });
 		}),
-		route("GET", "/api/audits/:id/brief", async ({ params }) => {
+		route("GET", "/api/audits/:id/brief", async ({ params, request }) => {
+			const asked = new URL(request.url).searchParams.get("area");
+			const area = AUDIT_AREAS.find((entry): entry is AuditArea => entry === asked);
 			const audit = await requireAudit(params.id as string);
 			if (audit.status !== "done")
 				throw new HttpError(409, "That audit did not finish, so there is no brief. Run the audit again.");
-			return new Response(await buildBrief(store, audit), {
+			return new Response(await buildBrief(store, audit, area), {
 				headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
 			});
 		}),

@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Not to be confused with: give a brand words for something else that shares its name (a film, another company). A mention in a sentence with one of them is no longer counted. In Settings and through `create_brand` and `update_brand`
+- The audit now covers search engines as well as AI. New checks: Googlebot or Bingbot blocked, noindex, canonical links, redirect chains, broken internal links, sitemap problems, duplicate and badly sized titles and descriptions, missing alt text, viewport, language, HTTPS and thin pages
+- Two scores, AI and Search. The AI score is worked out as before, so existing scores do not change. The Audit page, `get_audit` and `get_fix_brief` can show one area at a time
+- An audit reads up to 100 pages (was 25), follows links as well as the sitemap, finds a sitemap named only in robots.txt, and keeps what it has read if it runs out of time
+- The plan shows website steps before the first run, with search problems as their own step
 - The sidebar has Overview and Ask Aeo at the top, then Plan and Audit under Improve, above Results and Tracking
 - The audit tests for a firewall that turns away AI crawlers robots.txt allows: it asks for the home page again under each crawler's name and reports the ones refused, in one finding. The test request says it is OpenAEO's. Local addresses are not tested
 - New skill `aeo-fact-check`: an agent checks the prices, plans, features and company facts AI states against the brand's own website, traces each wrong one to the page it came from and says how to fix it

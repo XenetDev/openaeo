@@ -4,6 +4,7 @@ import type {
 	AskReply,
 	AskStep,
 	AskTurn,
+	AuditAreaId,
 	AuditView,
 	ChatSummary,
 	ChatView,
@@ -165,8 +166,8 @@ export const api = {
 	startAudit: (id: string, url: string) =>
 		call<{ audit: AuditView }>("POST", `/api/projects/${id}/audits`, url ? { url } : {}),
 	cancelAudit: (id: string) => call<Ok>("POST", `/api/audits/${id}/cancel`),
-	auditBrief: async (id: string) => {
-		const response = await send(`/api/audits/${id}/brief`);
+	auditBrief: async (id: string, area?: AuditAreaId) => {
+		const response = await send(`/api/audits/${id}/brief${area ? `?area=${area}` : ""}`);
 		if (!response.ok) throw new ApiError("The fix brief could not be loaded.");
 		return response.text();
 	},

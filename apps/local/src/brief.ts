@@ -1,4 +1,4 @@
-import { buildFixBrief } from "@openaeo/engine";
+import { type AuditArea, buildFixBrief } from "@openaeo/engine";
 import type { PlanStepView } from "./api-types";
 import { resultOf } from "./audits";
 import { buildPlan } from "./plan";
@@ -15,7 +15,9 @@ const oneLine = (text: string) =>
 		.slice(0, 300);
 
 export const flaggedSteps = (steps: PlanStepView[]): PlanStepView[] =>
-	steps.filter((step) => !step.done && step.id !== "website").sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+	steps
+		.filter((step) => !step.done && step.id !== "website" && step.id !== "search")
+		.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
 
 export function planBrief(name: string, steps: PlanStepView[]): string {
 	const open = flaggedSteps(steps);
@@ -43,8 +45,9 @@ export function planBrief(name: string, steps: PlanStepView[]): string {
 	return lines.join("\n");
 }
 
-export async function buildBrief(store: Store, audit: StoredAudit): Promise<string> {
-	const site = buildFixBrief(resultOf(audit, await store.audits.findings(audit.id)));
+export async function buildBrief(store: Store, audit: StoredAudit, area?: AuditArea): Promise<string> {
+	const site = buildFixBrief(resultOf(audit, await store.audits.findings(audit.id)), { area });
+	if (area === "search") return site;
 	const project = audit.own ? await store.projects.get(audit.projectId) : null;
 	const flagged = project ? planBrief(project.name, (await buildPlan(store, project.id)).steps) : "";
 	return flagged ? `${site}\n\n${flagged}` : site;

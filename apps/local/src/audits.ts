@@ -33,6 +33,7 @@ export function createAuditService(deps: {
 	get: FetchPage;
 	probeCrawlers?: boolean;
 	maxPages?: number;
+	deadlineMs?: number;
 	log?: Log;
 }) {
 	const { store } = deps;
@@ -48,6 +49,7 @@ export function createAuditService(deps: {
 				get: deps.get,
 				probeCrawlers: deps.probeCrawlers,
 				maxPages: deps.maxPages,
+				deadlineMs: deps.deadlineMs,
 				signal: controller.signal,
 			});
 			finished = await store.audits.finish(

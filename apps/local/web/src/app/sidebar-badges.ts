@@ -63,7 +63,9 @@ export function sidebarBadges(data: Counted, questionLimit: number | null = null
 		});
 
 	if (data.audit.audit?.status === "done") {
-		const problems = new Set(data.audit.findings.map((finding) => finding.title)).size;
+		const problems = new Set(
+			data.audit.findings.filter((finding) => finding.severity !== "low").map((finding) => finding.title),
+		).size;
 		if (problems > 0)
 			add("audit", {
 				text: String(problems),

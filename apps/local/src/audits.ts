@@ -32,7 +32,7 @@ export function createAuditService(deps: {
 	store: Store;
 	get: FetchPage;
 	probeCrawlers?: boolean;
-	maxPages?: number;
+	maxPages?: number | ((projectId: string) => number | Promise<number>);
 	deadlineMs?: number;
 	log?: Log;
 }) {
@@ -48,7 +48,7 @@ export function createAuditService(deps: {
 				url: created.origin,
 				get: deps.get,
 				probeCrawlers: deps.probeCrawlers,
-				maxPages: deps.maxPages,
+				maxPages: typeof deps.maxPages === "function" ? await deps.maxPages(created.projectId) : deps.maxPages,
 				deadlineMs: deps.deadlineMs,
 				signal: controller.signal,
 			});

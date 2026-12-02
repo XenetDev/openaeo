@@ -241,7 +241,7 @@ function FixCard({ count, own, onCopyBrief }: { count: number; own: boolean; onC
 export function AuditScreen({
 	project,
 	audit,
-	findings: all,
+	findings: given,
 	artefacts,
 	defaultUrl,
 	onRun,
@@ -261,11 +261,13 @@ export function AuditScreen({
 	const at = audit?.finishedAt ?? audit?.startedAt ?? 0;
 
 	const areasOf = (finding: FindingView): AuditAreaId[] => finding.areas ?? ["ai"];
+	const searchOn = runtime.search;
+	const all = searchOn ? given : given.filter((finding) => areasOf(finding).includes("ai"));
 	const within = (area: AuditAreaId) => all.filter((finding) => areasOf(finding).includes(area));
 	const findings = tab === "all" ? all : within(tab);
 	const fromAnswers = tab === "search" ? [] : flagged;
 	const withheld = audit?.areas != null && !audit.areas.includes("search");
-	const locked = withheld ? runtime.searchLocked : null;
+	const twoScores = searchOn && Boolean(audit?.scores);
 	const groups = AREAS.filter((area) => tab === "all" || area.area === tab);
 	const agents: FindingAgent[] = groups.map((area) => {
 		const count = findings.filter((f) => area.checks.includes(f.checkId)).length;
@@ -296,8 +298,12 @@ export function AuditScreen({
 	return (
 		<Page brand={project.name} title="Audit">
 			<section className="oa-audit-hero" data-tall={!audit || undefined}>
-				<h2>Can AI and search engines read your website?</h2>
-				<p>Reads up to 100 pages the way a crawler does and shows what stops engines finding and quoting you.</p>
+				<h2>{searchOn ? "Can AI and search engines read your website?" : "Can AI read your website?"}</h2>
+				<p>
+					{searchOn
+						? "Reads up to 100 pages the way a crawler does and shows what stops engines finding and quoting you."
+						: "Reads up to 100 pages the way an AI crawler does and shows what stops engines quoting you."}
+				</p>
 				<PillField
 					icon={Globe02Icon}
 					label="Website to check"
@@ -337,8 +343,11 @@ export function AuditScreen({
 			</section>
 
 			{!audit ? null : running ? (
-				<div className="oa-cols-4">
-					{["AI score", "Search score", "Pages read", "Findings"].map((label) => (
+				<div className={searchOn ? "oa-cols-4" : "oa-cols-3"}>
+					{(searchOn
+						? ["AI score", "Search score", "Pages read", "Findings"]
+						: ["Audit score", "Pages read", "Findings"]
+					).map((label) => (
 						<StatCard key={label} label={label} value="" change={0} loading />
 					))}
 				</div>
@@ -361,23 +370,19 @@ export function AuditScreen({
 							/>
 						</Card>
 					) : null}
-					<div className={audit.scores ? "oa-cols-4" : "oa-cols-3"}>
+					<div className={twoScores ? "oa-cols-4" : "oa-cols-3"}>
 						<StatCard
-							label={audit.scores ? "AI score" : "Audit score"}
+							label={twoScores ? "AI score" : "Audit score"}
 							value={audit.score ?? 0}
 							format={(n) => `${Math.round(n)} / 100`}
 							footer="Covers your website only. It does not predict whether AI names you."
 						/>
-						{audit.scores ? (
+						{twoScores ? (
 							<StatCard
 								label="Search score"
-								value={audit.scores.search}
+								value={audit.scores?.search ?? 0}
 								format={(n) => `${Math.round(n)} / 100`}
-								footer={
-									locked
-										? "Upgrade to see what lowers it and how to fix it."
-										: "How ready your pages are for Google and Bing to index."
-								}
+								footer="How ready your pages are for Google and Bing to index."
 							/>
 						) : null}
 						<StatCard
@@ -392,7 +397,7 @@ export function AuditScreen({
 						/>
 					</div>
 
-					{audit.scores && all.length > 0 ? (
+					{twoScores && all.length > 0 ? (
 						<SegmentedControl
 							aria-label="Which findings to show"
 							size="sm"
@@ -468,22 +473,12 @@ export function AuditScreen({
 						<Card>
 							<CardHeader
 								icon={<MediumMark />}
-								title={locked ?? "This audit did not include search checks"}
-								description={
-									locked
-										? `Your Search score is ${Math.round(audit.scores?.search ?? 0)} out of 100. Upgrade to see every search problem on your site, with the fix for each.`
-										: "Run the audit again to see what stops Google and Bing finding your pages."
-								}
+								title="This audit did not include search checks"
+								description="Run the audit again to see what stops Google and Bing finding your pages."
 								action={
-									locked && runtime.upgrade ? (
-										<Button size="sm" onClick={() => runtime.upgrade?.()}>
-											Upgrade
-										</Button>
-									) : (
-										<Button size="sm" variant="secondary" loading={starting} onClick={() => start(url.trim())}>
-											Check again
-										</Button>
-									)
+									<Button size="sm" variant="secondary" loading={starting} onClick={() => start(url.trim())}>
+										Check again
+									</Button>
 								}
 							/>
 						</Card>

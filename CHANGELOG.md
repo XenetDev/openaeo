@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Not to be confused with: give a brand words for something else that shares its name (a film, another company). A mention in a sentence with one of them is no longer counted. In Settings and through `create_brand` and `update_brand`
+- A host can switch the audit's Search area off (`runtime.search`). Four basics stay in every audit: Googlebot or Bingbot blocked, noindex, no sitemap and no HTTPS
 - The audit now covers search engines as well as AI. New checks: Googlebot or Bingbot blocked, noindex, canonical links, redirect chains, broken internal links, sitemap problems, duplicate and badly sized titles and descriptions, missing alt text, viewport, language, HTTPS and thin pages
 - Two scores, AI and Search. The AI score is worked out as before, so existing scores do not change. The Audit page, `get_audit` and `get_fix_brief` can show one area at a time
 - An audit reads up to 100 pages (was 25), follows links as well as the sitemap, finds a sitemap named only in robots.txt, and keeps what it has read if it runs out of time

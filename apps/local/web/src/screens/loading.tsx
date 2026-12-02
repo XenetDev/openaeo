@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton-clean";
 import { StatCard } from "@/components/ui/stat-card-clean";
 import { pageLabel } from "../app/pages";
 import { HOST_LOADING } from "../host";
+import { runtime } from "../runtime";
 import { words } from "../wording";
 import { OverviewSkeleton } from "./overview";
 import { Page } from "./shared";
@@ -114,13 +115,21 @@ const BODIES: Partial<Record<PageId, (brand: string) => ReactNode>> = {
 	audit: () => (
 		<>
 			<Hero
-				title="Can AI and search engines read your website?"
-				text="Reads up to 100 pages the way a crawler does and shows what stops engines finding and quoting you."
+				title={runtime.search ? "Can AI and search engines read your website?" : "Can AI read your website?"}
+				text={
+					runtime.search
+						? "Reads up to 100 pages the way a crawler does and shows what stops engines finding and quoting you."
+						: "Reads up to 100 pages the way an AI crawler does and shows what stops engines quoting you."
+				}
 			/>
 			<Stats
 				items={[
-					["AI score", "Covers your website only"],
-					["Search score", "Ready for Google and Bing"],
+					...(runtime.search
+						? ([
+								["AI score", "Covers your website only"],
+								["Search score", "Ready for Google and Bing"],
+							] as [string, string][])
+						: ([["Audit score", "Covers your website only"]] as [string, string][])),
 					["Pages read", "All readable"],
 					["Findings", "On your site"],
 				]}

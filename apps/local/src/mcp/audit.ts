@@ -22,7 +22,7 @@ function auditForAgent(full: AuditResult, skipped: number, flagged: PlanStepView
 	const read = result.pages.filter((p) => !p.error).length;
 	const lines = [
 		`OpenAEO audit · ${result.origin}`,
-		`Score ${result.score} / 100 for AI, ${result.scores.search} / 100 for search · read ${read} of ${result.pages.length} pages · ${result.findings.length} findings${area ? ` in ${area === "ai" ? "AI" : "Search"}` : ""}`,
+		`Score ${result.score} / 100${full.areas && !full.areas.includes("search") ? "" : ` for AI, ${result.scores.search} / 100 for search`} · read ${read} of ${result.pages.length} pages · ${result.findings.length} findings${area ? ` in ${area === "ai" ? "AI" : "Search"}` : ""}`,
 		`Checked ${when(result.startedAt)}${skipped > 0 ? ` · ${count(skipped, "more page")} found but not checked` : ""}`,
 	];
 	const groups = groupFindings(result.findings);

@@ -37,7 +37,7 @@ export function buildFixBrief(result: AuditResult, o: { maxFindings?: number; ar
 	const findings = area ? result.findings.filter((finding) => inArea(finding.checkId, area)) : result.findings;
 	const head = [
 		`# OpenAEO fix brief for ${result.origin}`,
-		`Score: ${result.scores.ai}/100 for AI, ${result.scores.search}/100 for search · ${read} pages read · ${findings.length} findings${area ? ` in ${AREA_NAMES[area]}` : ""}`,
+		`Score: ${result.areas && !result.areas.includes("search") ? `${result.scores.ai}/100` : `${result.scores.ai}/100 for AI, ${result.scores.search}/100 for search`} · ${read} pages read · ${findings.length} findings${area ? ` in ${AREA_NAMES[area]}` : ""}`,
 		"",
 	];
 	if (findings.length === 0) return [...head, "No problems found on the site."].join("\n");

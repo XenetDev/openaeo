@@ -193,7 +193,7 @@ async function buildSteps(store: Store, projectId: string): Promise<Step[]> {
 		steps.push({
 			id: "search",
 			severity: worst(forSearch),
-			title: `Fix ${count(forSearch)} that stop search engines finding your pages`,
+			title: `Fix ${count(forSearch)} that ${forSearch.length === 1 ? "stops" : "stop"} search engines finding your pages`,
 			why: "AI answers are built from pages that search engines have already found. A page Google or Bing cannot index cannot be recommended.",
 			how: BRIEF_HOW(", choose Search,"),
 			evidence: forSearch.map((fix) => fix.title).slice(0, MAX_ITEMS),

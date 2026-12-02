@@ -1,10 +1,12 @@
 export * from "./audit/brief";
+export * from "./audit/catalog";
 export * from "./audit/checks";
 export * from "./audit/fetch";
 export * from "./audit/firewall";
 export * from "./audit/page";
 export * from "./audit/robots";
 export * from "./audit/run";
+export * from "./audit/search-checks";
 export * from "./match";
 export { ANTHROPIC_DEFAULT_MODEL, createAnthropic } from "./providers/anthropic";
 export * from "./providers/claude-parse";

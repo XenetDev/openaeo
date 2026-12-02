@@ -16,6 +16,7 @@ Getting named by AI engines takes four kinds of work: a website they can read, p
    | The step is about                                 | Use                 | You can finish it when                              |
    | ------------------------------------------------- | ------------------- | --------------------------------------------------- |
    | Website problems, structured data, crawler access | `aeo-audit-fix`     | You have the site's code, or its CMS in the browser |
+   | Search problems: indexing, links, titles          | `aeo-audit-fix`     | You have the site's code, or its CMS in the browser |
    | Questions the brand is missing from               | `aeo-content-brief` | You can also write and publish the page             |
    | Facts AI is unsure about, profiles, similar names | `aeo-profiles`      | The user is signed in to the profiles               |
    | A price, plan or feature AI states wrongly        | `aeo-fact-check`    | The wrong fact comes from a page the user controls  |

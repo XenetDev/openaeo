@@ -1,4 +1,4 @@
-import { type AuditResult, artefacts, groupFindings, QUOTE_NOTICE } from "@openaeo/engine";
+import { type AuditArea, type AuditResult, artefacts, groupFindings, inArea, QUOTE_NOTICE } from "@openaeo/engine";
 import { z } from "zod";
 import type { PlanStepView } from "../api-types";
 import { AuditError, type AuditService, resultOf } from "../audits";
@@ -17,11 +17,12 @@ const STARTER_FILES = [
 	{ key: "organizationJsonLd", name: "organization.jsonld" },
 ] as const;
 
-function auditForAgent(result: AuditResult, skipped: number, flagged: PlanStepView[]): string {
+function auditForAgent(full: AuditResult, skipped: number, flagged: PlanStepView[], area?: AuditArea): string {
+	const result = area ? { ...full, findings: full.findings.filter((finding) => inArea(finding.checkId, area)) } : full;
 	const read = result.pages.filter((p) => !p.error).length;
 	const lines = [
 		`OpenAEO audit · ${result.origin}`,
-		`Score ${result.score} / 100 · read ${read} of ${result.pages.length} pages · ${result.findings.length} findings`,
+		`Score ${result.score} / 100 for AI, ${result.scores.search} / 100 for search · read ${read} of ${result.pages.length} pages · ${result.findings.length} findings${area ? ` in ${area === "ai" ? "AI" : "Search"}` : ""}`,
 		`Checked ${when(result.startedAt)}${skipped > 0 ? ` · ${count(skipped, "more page")} found but not checked` : ""}`,
 	];
 	const groups = groupFindings(result.findings);
@@ -64,28 +65,39 @@ function auditForAgent(result: AuditResult, skipped: number, flagged: PlanStepVi
 	return lines.join("\n");
 }
 
-export function registerAuditTools({ server, store, resolve }: McpContext, audits: AuditService): void {
-	const describe = async (audit: StoredAudit): Promise<string> => {
-		const flagged = audit.own ? flaggedSteps((await buildPlan(store, audit.projectId)).steps) : [];
-		return auditForAgent(resultOf(audit, await store.audits.findings(audit.id)), audit.skipped, flagged);
+const areaArg = z
+	.enum(["ai", "search"])
+	.optional()
+	.describe(
+		'Only the findings in one area: "ai" for what AI engines need, "search" for classic search problems. Leave out for both.',
+	);
+
+export function registerAuditTools({ server, store, resolve, words }: McpContext, audits: AuditService): void {
+	const left = (audit: StoredAudit, area?: AuditArea): string | null =>
+		area && audit.areas && !audit.areas.includes(area)
+			? (words.searchLocked ?? "The latest audit did not include search checks. Use run_audit to run a new one.")
+			: null;
+	const describe = async (audit: StoredAudit, area?: AuditArea): Promise<string> => {
+		const flagged = audit.own && area !== "search" ? flaggedSteps((await buildPlan(store, audit.projectId)).steps) : [];
+		return auditForAgent(resultOf(audit, await store.audits.findings(audit.id)), audit.skipped, flagged, area);
 	};
 
 	server.registerTool(
 		"get_audit",
 		{
 			description:
-				"Get the latest website audit for a brand: the score, every AEO problem found (AI crawler access, structured data, direct answers) with its fix, the pages read, and what AI engines flagged about the brand in the latest run.",
-			inputSchema: projectArg,
+				"Get the latest website audit for a brand: the AI and Search scores, every problem found (crawler access, indexing, links, titles, structured data, direct answers) with its fix, the pages read, and what AI engines flagged about the brand in the latest run.",
+			inputSchema: { ...projectArg, area: areaArg },
 			annotations: { readOnlyHint: true },
 		},
-		async ({ project }) => {
+		async ({ project, area }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
 			const audit = await store.audits.latest(found.id, { ownOnly: true });
 			if (!audit) return say(`No audit yet for ${found.name}. Use run_audit to run one.`);
 			if (audit.status !== "done")
 				return say(`The latest audit of ${audit.origin} is ${audit.status}. Use run_audit to run it again.`);
-			return say(await describe(audit));
+			return say(left(audit, area) ?? (await describe(audit, area)));
 		},
 	);
 
@@ -94,20 +106,22 @@ export function registerAuditTools({ server, store, resolve }: McpContext, audit
 		{
 			description:
 				"Get step-by-step instructions for fixing the problems found by the latest website audit and the issues AI engines raised about the brand in the latest run, with starter drafts of robots.txt, llms.txt and Organization JSON-LD where they are missing. Use this before editing the site's source code.",
-			inputSchema: projectArg,
+			inputSchema: { ...projectArg, area: areaArg },
 			annotations: { readOnlyHint: true },
 		},
-		async ({ project }) => {
+		async ({ project, area }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
 			const audit = await store.audits.latest(found.id, { ownOnly: true });
 			if (audit?.status !== "done") return say(`No audit yet for ${found.name}. Use run_audit to run one.`);
+			const missing = left(audit, area);
+			if (missing) return say(missing);
 			const drafts = artefacts(resultOf(audit, await store.audits.findings(audit.id)), { name: found.name });
 			const files = STARTER_FILES.flatMap(({ key, name }) => {
 				const draft = drafts[key];
 				return draft ? ["", `### ${name}`, quoted(draft.trimEnd(), 6000)] : [];
 			});
-			const brief = await buildBrief(store, audit);
+			const brief = await buildBrief(store, audit, area);
 			if (files.length === 0) return say(brief);
 			return say(
 				[
@@ -126,7 +140,7 @@ export function registerAuditTools({ server, store, resolve }: McpContext, audit
 		"run_audit",
 		{
 			description:
-				"Audit a brand's website against AEO rules and return the score and findings. Reads up to 25 pages and takes a few seconds. Run it again after fixing problems to confirm they are gone.",
+				"Audit a brand's website and return its AI and Search scores and findings: what stops AI engines and search engines finding, reading or quoting it. Reads up to 100 pages and can take a minute. Run it again after fixing problems to confirm they are gone.",
 			inputSchema: {
 				...projectArg,
 				url: z

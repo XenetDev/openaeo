@@ -129,6 +129,7 @@ export type NewProject = ProjectInput & { competitors: EntityView[]; prompts: st
 
 export type Suggestions = { prompts: string[]; fallback: boolean };
 
+export type AuditAreaId = "ai" | "search";
 export type AuditView = {
 	id: string;
 	origin: string;
@@ -139,9 +140,12 @@ export type AuditView = {
 	pages: { url: string; status: number; words: number; error?: string }[];
 	skipped: number;
 	own: boolean;
+	scores: { ai: number; search: number } | null;
+	areas: AuditAreaId[] | null;
 };
 export type FindingView = {
 	checkId: string;
+	areas?: AuditAreaId[];
 	severity: "high" | "medium" | "low";
 	url: string;
 	title: string;
@@ -154,7 +158,7 @@ export type OpportunitiesView = {
 	runId: string | null;
 	missed: { question: string; engines: string[]; named: string[] }[];
 	sites: { domain: string; citations: number; questions: number }[];
-	fixes: { title: string; severity: string; pages: number }[];
+	fixes: { title: string; severity: string; pages: number; areas?: AuditAreaId[] }[];
 };
 
 export type PromptStatView = {

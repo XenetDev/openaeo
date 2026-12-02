@@ -1,4 +1,11 @@
-export type Fetched = { url: string; status: number; contentType: string; text: string; redirects: string[] };
+export type Fetched = {
+	url: string;
+	status: number;
+	contentType: string;
+	text: string;
+	redirects: string[];
+	robotsTag?: string;
+};
 export type FetchPage = (url: string, opts?: { userAgent?: string }) => Promise<Fetched>;
 
 export type AuditFetchErrorCode = "bad_url" | "blocked" | "too_large" | "timeout" | "too_many_redirects" | "network";
@@ -250,6 +257,7 @@ export function createSafeFetch(o: SafeFetchOptions = {}): FetchPage {
 				contentType: response.headers.get("content-type") ?? "",
 				text,
 				redirects,
+				robotsTag: response.headers.get("x-robots-tag") ?? undefined,
 			};
 		}
 	};

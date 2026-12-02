@@ -1,7 +1,9 @@
+import { type AuditArea, inArea, isSiteCheck } from "./catalog";
 import { checkPage, checkSite, type Finding, type Severity } from "./checks";
 import { AuditFetchError, type Fetched, type FetchPage } from "./fetch";
 import { checkFirewall } from "./firewall";
-import { parsePage } from "./page";
+import { type PageModel, parsePage } from "./page";
+import { type Crawled, checkAcross, checkSearchPage, checkSearchSite, sitemapsIn } from "./search-checks";
 
 export type AuditPage = { url: string; status: number; words: number; error?: string };
 
@@ -11,6 +13,8 @@ export type AuditResult = {
 	pages: AuditPage[];
 	findings: Finding[];
 	score: number;
+	scores: Record<AuditArea, number>;
+	areas?: AuditArea[];
 	skipped: string[];
 };
 
@@ -19,21 +23,16 @@ export type RunAuditOptions = {
 	get: FetchPage;
 	probeCrawlers?: boolean;
 	maxPages?: number;
+	maxLinkChecks?: number;
+	deadlineMs?: number;
 	concurrency?: number;
 	signal?: AbortSignal;
 	now?: () => number;
 };
 
 const WEIGHT: Record<Severity, number> = { high: 12, medium: 5, low: 2 };
-const SITE_CHECKS = new Set([
-	"crawler-blocked",
-	"crawler-partly-blocked",
-	"crawler-firewall",
-	"robots-error",
-	"robots-missing",
-	"llms-txt-missing",
-	"site-unreachable",
-]);
+const MAX_DEPTH = 3;
+export const DEFAULT_MAX_PAGES = 100;
 const NOT_A_PAGE = "This address is not a web page.";
 const FETCH_MESSAGES: Record<string, string> = {
 	bad_url: "That is not a web address.",
@@ -63,7 +62,7 @@ export function scoreOf(findings: Finding[], pages: AuditPage[] = []): number {
 	const perCheck = new Map<string, { urls: Set<string>; weight: number }>();
 	for (const finding of findings) {
 		const weight = WEIGHT[finding.severity];
-		if (SITE_CHECKS.has(finding.checkId)) {
+		if (isSiteCheck(finding.checkId)) {
 			penalty += weight;
 			continue;
 		}
@@ -101,7 +100,7 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 	}
 
 	const startedAt = (o.now ?? Date.now)();
-	const maxPages = Math.max(1, Math.floor(o.maxPages ?? 25));
+	const maxPages = Math.max(1, Math.floor(o.maxPages ?? DEFAULT_MAX_PAGES));
 	const concurrency = Math.max(1, Math.floor(o.concurrency ?? 4));
 	const homeUrl = `${origin}/`;
 	const tryGet = async (url: string) => {
@@ -133,6 +132,7 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 			pages: [{ url: homeUrl, status: 0, words: 0, error: reason }],
 			findings: [finding],
 			score: 0,
+			scores: { ai: 0, search: 0 },
 			skipped: [],
 		};
 	}
@@ -142,15 +142,28 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 	} catch {}
 	const landing = home.url || homeUrl;
 
-	const [robots, llms, sitemap] = await Promise.all([
+	const [robots, llms, direct] = await Promise.all([
 		tryGet(`${origin}/robots.txt`),
 		tryGet(`${origin}/llms.txt`),
 		tryGet(`${origin}/sitemap.xml`),
 	]);
+	const isSitemap = (file: Fetched | null): file is Fetched =>
+		file !== null && ok(file) && /<(urlset|sitemapindex)/i.test(file.text);
+	let sitemap = isSitemap(direct) ? direct : null;
+	if (!sitemap) {
+		for (const listed of sitemapsIn(robots).slice(0, 2)) {
+			if (!listed.startsWith(`${origin}/`)) continue;
+			const got = await tryGet(listed);
+			if (isSitemap(got)) {
+				sitemap = got;
+				break;
+			}
+		}
+	}
 
 	const homePage = { ...parsePage(landing, home.text), isHome: true };
 	let discovered: string[] = [];
-	if (sitemap && ok(sitemap) && /<(urlset|sitemapindex)/i.test(sitemap.text)) {
+	if (sitemap) {
 		if (/<sitemapindex/i.test(sitemap.text)) {
 			const children = locs(sitemap.text)
 				.filter((u) => u.startsWith(`${origin}/`))
@@ -164,26 +177,28 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 			discovered = locs(sitemap.text);
 		}
 	}
-	if (discovered.length === 0) discovered = homePage.internalLinks;
+	const listed = discovered.length > 0;
+	if (!listed) discovered = homePage.internalLinks;
 
 	const seen = new Set<string>([homeUrl, landing, `${origin}/`]);
-	const candidates: string[] = [];
-	for (const raw of discovered) {
+	const accept = (raw: string): string | null => {
 		let url: URL;
 		try {
 			url = new URL(raw);
 		} catch {
-			continue;
+			return null;
 		}
 		url.hash = "";
-		if (url.origin !== origin || ASSET.test(url.pathname)) continue;
+		if (url.origin !== origin || ASSET.test(url.pathname)) return null;
 		const key = url.toString();
-		if (seen.has(key)) continue;
+		if (seen.has(key)) return null;
 		seen.add(key);
-		candidates.push(key);
-	}
+		return key;
+	};
+	const candidates = discovered.map(accept).filter((url): url is string => url !== null);
 	const chosen = candidates.slice(0, maxPages - 1);
 	const skipped = candidates.slice(maxPages - 1);
+	const inSitemap = new Set(listed ? candidates : []);
 
 	const pathOf = (url: string) => {
 		try {
@@ -194,48 +209,155 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 		}
 	};
 	const findings: Finding[] = checkSite({ origin, robots, llms, paths: [landing, ...chosen].map(pathOf) });
+	findings.push(...checkSearchSite({ origin, robots, sitemapFound: sitemap !== null }));
 
 	if (o.probeCrawlers) {
 		const firewall = await checkFirewall({ get: o.get, url: landing, home, robots, signal: o.signal });
 		if (firewall) findings.push(firewall);
 	}
 
-	const pages: (AuditPage | null)[] = [
-		{ url: landing, status: home.status, words: homePage.words },
-		...chosen.map(() => null),
-	];
-	const perPage: Finding[][] = [checkPage(homePage, startedAt), ...chosen.map(() => [])];
+	const began = Date.now();
+	const stopped = () => o.signal?.aborted === true || (o.deadlineMs !== undefined && Date.now() - began > o.deadlineMs);
+	const statuses = new Map<string, number>([homeUrl, landing, `${origin}/`].map((url) => [url, home.status]));
+	const pages: AuditPage[] = [{ url: landing, status: home.status, words: homePage.words }];
+	const crawled: Crawled[] = [{ url: landing, status: home.status, model: homePage, inSitemap: true }];
+	const perPage: Finding[] = [...checkPage(homePage, startedAt), ...checkSearchPage(homePage, home, listed)];
 
-	let next = 0;
-	async function worker() {
-		while (!o.signal?.aborted) {
-			const index = next;
-			const url = chosen[index];
-			if (url === undefined) return;
-			next += 1;
-			try {
-				const got = await o.get(url);
-				if (!ok(got))
-					pages[index + 1] = {
-						url,
-						status: got.status,
-						words: 0,
-						error: `The server answered with status ${got.status}.`,
-					};
-				else if (!isHtml(got)) pages[index + 1] = { url, status: got.status, words: 0, error: NOT_A_PAGE };
-				else {
-					const page = parsePage(url, got.text);
-					pages[index + 1] = { url, status: got.status, words: page.words };
-					perPage[index + 1] = checkPage(page, startedAt);
-				}
-			} catch (error) {
-				pages[index + 1] = { url, status: 0, words: 0, error: messageOf(error) };
-			}
+	type Job = { url: string; depth: number; seed: boolean };
+	type Outcome = { page?: AuditPage; model?: PageModel; findings: Finding[]; status: number } | null;
+
+	async function visit(job: Job): Promise<Outcome> {
+		try {
+			const got = await o.get(job.url);
+			if (!ok(got))
+				return {
+					status: got.status,
+					findings: [],
+					page: job.seed
+						? {
+								url: job.url,
+								status: got.status,
+								words: 0,
+								error: `The server answered with status ${got.status}.`,
+							}
+						: undefined,
+				};
+			if (!isHtml(got))
+				return {
+					status: got.status,
+					findings: [],
+					page: job.seed ? { url: job.url, status: got.status, words: 0, error: NOT_A_PAGE } : undefined,
+				};
+			const model = parsePage(job.url, got.text);
+			return {
+				status: got.status,
+				model,
+				page: { url: job.url, status: got.status, words: model.words },
+				findings: [...checkPage(model, startedAt), ...checkSearchPage(model, got, inSitemap.has(job.url))],
+			};
+		} catch (error) {
+			return {
+				status: 0,
+				findings: [],
+				page: job.seed ? { url: job.url, status: 0, words: 0, error: messageOf(error) } : undefined,
+			};
 		}
 	}
-	await Promise.all(Array.from({ length: Math.min(concurrency, chosen.length) }, worker));
 
-	findings.push(...perPage.flat());
-	const done = pages.filter((p): p is AuditPage => p !== null);
-	return { origin, startedAt, pages: done, findings, score: scoreOf(findings, done), skipped };
+	async function crawl(batch: Job[]): Promise<Job[]> {
+		const outcomes: Outcome[] = batch.map(() => null);
+		let next = 0;
+		async function worker() {
+			while (!stopped()) {
+				const index = next;
+				const job = batch[index];
+				if (job === undefined) return;
+				next += 1;
+				outcomes[index] = await visit(job);
+			}
+		}
+		await Promise.all(Array.from({ length: Math.min(concurrency, batch.length) }, worker));
+		const unread: Job[] = [];
+		batch.forEach((job, index) => {
+			const outcome = outcomes[index];
+			if (!outcome) {
+				unread.push(job);
+				return;
+			}
+			statuses.set(job.url, outcome.status);
+			if (outcome.page) pages.push(outcome.page);
+			if (outcome.page || outcome.model)
+				crawled.push({
+					url: job.url,
+					status: outcome.status,
+					model: outcome.model ?? null,
+					inSitemap: inSitemap.has(job.url),
+				});
+			perPage.push(...outcome.findings);
+		});
+		return unread;
+	}
+
+	const unread = await crawl(chosen.map((url) => ({ url, depth: 1, seed: true })));
+	skipped.push(...unread.map((job) => job.url));
+
+	let frontier = crawled.filter((page) => page.model !== null).map((page) => ({ page, depth: 1 }));
+	for (let depth = 2; depth <= MAX_DEPTH && pages.length < maxPages && !stopped(); depth += 1) {
+		const found = frontier.flatMap(({ page }) => (page.model?.internalLinks ?? []).map(accept));
+		const batch = found.filter((url): url is string => url !== null).map((url) => ({ url, depth, seed: false }));
+		if (batch.length === 0) break;
+		const room = maxPages - pages.length;
+		const before = crawled.length;
+		const left = await crawl(batch.slice(0, room));
+		skipped.push(...left.map((job) => job.url), ...batch.slice(room).map((job) => job.url));
+		frontier = crawled
+			.slice(before)
+			.filter((page) => page.model !== null)
+			.map((page) => ({ page, depth }));
+	}
+
+	if (!stopped()) {
+		const unknown = new Set<string>();
+		for (const page of crawled)
+			for (const link of page.model?.internalLinks ?? []) {
+				let path = "";
+				try {
+					path = new URL(link).pathname;
+				} catch {}
+				if (!statuses.has(link) && !ASSET.test(path)) unknown.add(link);
+			}
+		const targets = [...unknown].slice(0, Math.max(0, Math.floor(o.maxLinkChecks ?? 100)));
+		let next = 0;
+		async function checker() {
+			while (!stopped()) {
+				const link = targets[next];
+				if (link === undefined) return;
+				next += 1;
+				const got = await tryGet(link);
+				if (got) statuses.set(link, got.status);
+			}
+		}
+		await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, checker));
+	}
+
+	const unreadPages = skipped.filter((url) => {
+		const status = statuses.get(url);
+		return status === undefined || (status >= 200 && status < 300);
+	});
+	findings.push(...perPage);
+	findings.push(
+		...checkAcross({
+			pages: crawled,
+			statusOf: (url) => statuses.get(url),
+			complete: unreadPages.length === 0 && pages.length < maxPages && !stopped(),
+			sitemapFound: listed,
+		}),
+	);
+	const scoreFor = (area: AuditArea) =>
+		scoreOf(
+			findings.filter((finding) => inArea(finding.checkId, area)),
+			pages,
+		);
+	const scores = { ai: scoreFor("ai"), search: scoreFor("search") };
+	return { origin, startedAt, pages, findings, score: scores.ai, scores, skipped: unreadPages };
 }

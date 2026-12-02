@@ -1,7 +1,7 @@
 import type { PlanStepView, PlanView } from "./api-types";
 import { buildOpportunities } from "./opportunities";
 import { buildReport, promptStats } from "./report";
-import type { Store } from "./store/types";
+import type { Project, Store } from "./store/types";
 
 type Step = Omit<PlanStepView, "done">;
 
@@ -29,15 +29,14 @@ export async function forgetPlan(store: Store, projectId: string): Promise<void>
 	await store.settings.remove(doneKey(projectId));
 }
 
-async function buildSteps(store: Store, projectId: string): Promise<Step[]> {
-	const project = await store.projects.get(projectId);
-	const finished = (await store.runs.list(projectId, 10)).find((run) => run.status !== "running");
-	if (!project || !finished) return [];
+type Found = Awaited<ReturnType<typeof buildOpportunities>>;
+
+async function runSteps(store: Store, project: Project, runId: string, found: Found): Promise<Step[]> {
+	const projectId = project.id;
 	const name = project.name;
-	const report = await buildReport(store, projectId, { runId: finished.id });
+	const report = await buildReport(store, projectId, { runId });
 	const { metrics } = report.overall;
 	const checks = report.brand;
-	const found = await buildOpportunities(store, projectId);
 	const steps: Step[] = [];
 
 	const strangers = checks.filter((check) => check.knows === "no");
@@ -157,17 +156,47 @@ async function buildSteps(store: Store, projectId: string): Promise<Step[]> {
 			page: null,
 		});
 
-	if (found.fixes.length > 0)
+	return steps;
+}
+
+const BRIEF_HOW = (tab: string) => [
+	`Open the Audit page${tab} and copy the fix brief.`,
+	"Paste it into Claude Code or Codex inside your website's code, and review the changes it makes.",
+];
+const count = (fixes: unknown[]) => (fixes.length === 1 ? "the problem" : `the ${fixes.length} problems`);
+const worst = (fixes: { severity: string }[]): Step["severity"] =>
+	fixes.some((fix) => fix.severity === "high") ? "high" : "low";
+
+async function buildSteps(store: Store, projectId: string): Promise<Step[]> {
+	const project = await store.projects.get(projectId);
+	if (!project) return [];
+	const finished = (await store.runs.list(projectId, 10)).find((run) => run.status !== "running");
+	const found = await buildOpportunities(store, projectId);
+	const steps: Step[] = finished ? await runSteps(store, project, finished.id, found) : [];
+	const forAi = found.fixes.filter((fix) => fix.areas.includes("ai"));
+	const forSearch = found.fixes.filter((fix) => !fix.areas.includes("ai"));
+
+	if (forAi.length > 0)
 		steps.push({
 			id: "website",
-			severity: found.fixes.some((fix) => fix.severity === "high") ? "high" : "low",
-			title: `Fix ${found.fixes.length === 1 ? "the problem" : `the ${found.fixes.length} problems`} the audit found on your site`,
+			severity: worst(forAi),
+			title: `Fix ${count(forAi)} the audit found on your site`,
 			why: "These stop AI crawlers reading or quoting your pages.",
-			how: [
-				"Open the Audit page and copy the fix brief.",
-				"Paste it into Claude Code or Codex inside your website's code, and review the changes it makes.",
-			],
-			evidence: found.fixes.map((fix) => fix.title).slice(0, MAX_ITEMS),
+			how: BRIEF_HOW(""),
+			evidence: forAi.map((fix) => fix.title).slice(0, MAX_ITEMS),
+			links: [],
+			ask: null,
+			page: "audit",
+		});
+
+	if (forSearch.length > 0)
+		steps.push({
+			id: "search",
+			severity: worst(forSearch),
+			title: `Fix ${count(forSearch)} that stop search engines finding your pages`,
+			why: "AI answers are built from pages that search engines have already found. A page Google or Bing cannot index cannot be recommended.",
+			how: BRIEF_HOW(", choose Search,"),
+			evidence: forSearch.map((fix) => fix.title).slice(0, MAX_ITEMS),
 			links: [],
 			ask: null,
 			page: "audit",

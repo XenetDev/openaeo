@@ -1,4 +1,4 @@
-import type { PageId } from "@api";
+import type { AuditAreaId, PageId } from "@api";
 import { useEffect, useState } from "react";
 import { Spinner } from "@/components/ui/spinner-clean";
 import { Toaster, toast } from "@/components/ui/toaster-clean";
@@ -160,7 +160,7 @@ export function App() {
 			await api.addPrompts(id, [text]);
 			toast.success("Question tracked", { description: "Press Run now to ask the AI engines." });
 		});
-	const copyBrief = () => {
+	const copyBrief = (area?: AuditAreaId) => {
 		const audit = data?.audit.audit;
 		if (audit?.status !== "done") {
 			navigate("audit");
@@ -168,7 +168,7 @@ export function App() {
 			return;
 		}
 		void guard(async () => {
-			await navigator.clipboard.writeText(await api.auditBrief(audit.id));
+			await navigator.clipboard.writeText(await api.auditBrief(audit.id, area));
 			toast.success("Fix brief copied", { description: BRIEF_COPIED });
 		});
 	};

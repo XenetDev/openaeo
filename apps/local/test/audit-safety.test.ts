@@ -113,7 +113,7 @@ test("auditing a local or competitor address does not replace the project's own 
 	expect(other.text).toContain("https://competitor.example");
 
 	expect(store.audits.latest(project.id, { ownOnly: true })?.id).toBe(own?.id);
-	expect((await call("get_fix_brief")).text).toContain("# AEO fix brief for https://pipedrive.com");
+	expect((await call("get_fix_brief")).text).toContain("# OpenAEO fix brief for https://pipedrive.com");
 	expect((await call("get_audit")).text).toContain("https://pipedrive.com");
 
 	const latest = await api("GET", `/api/projects/${project.id}/audits/latest`);

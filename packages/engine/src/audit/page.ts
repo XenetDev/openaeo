@@ -23,6 +23,17 @@ export type PageModel = {
 	dateModified: string | null;
 	externalLinks: number;
 	internalLinks: string[];
+	canonical: string | null;
+	lang: string | null;
+	robots: string;
+	hreflang: { lang: string; href: string }[];
+	ogTitle: boolean;
+	ogImage: boolean;
+	viewport: boolean;
+	images: number;
+	imagesMissingAlt: number;
+	h1Count: number;
+	insecure: number;
 };
 
 const clean = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -126,6 +137,34 @@ export function parsePage(url: string, html: string): PageModel {
 	dateModified ??= metas.get("article:modified_time") ?? null;
 	const hasTimeElement = root.querySelector("time[datetime]") !== null;
 
+	const absolute = (href: string): string | null => {
+		try {
+			const target = new URL(href.trim(), url);
+			target.hash = "";
+			return target.protocol === "http:" || target.protocol === "https:" ? target.toString() : null;
+		} catch {
+			return null;
+		}
+	};
+	let canonical: string | null = null;
+	const hreflang: { lang: string; href: string }[] = [];
+	for (const link of root.querySelectorAll("link[rel]").slice(0, 400)) {
+		const rel = (link.getAttribute("rel") ?? "").toLowerCase().split(/\s+/);
+		const href = absolute(link.getAttribute("href") ?? "");
+		if (!href) continue;
+		if (rel.includes("canonical")) canonical ??= href;
+		const lang = (link.getAttribute("hreflang") ?? "").trim().toLowerCase();
+		if (rel.includes("alternate") && lang) hreflang.push({ lang, href });
+	}
+	const secure = url.startsWith("https://");
+	const insecure = secure
+		? root
+				.querySelectorAll("script[src], img[src], iframe[src], link[rel=stylesheet][href]")
+				.filter((node) => /^http:\/\//i.test((node.getAttribute("src") ?? node.getAttribute("href") ?? "").trim()))
+				.length
+		: 0;
+	const pictures = root.querySelectorAll("img").slice(0, 2000);
+
 	for (const node of root.querySelectorAll("script, style, noscript, template, svg")) node.remove();
 	const body = root.querySelector("body") ?? root;
 
@@ -185,5 +224,16 @@ export function parsePage(url: string, html: string): PageModel {
 		dateModified,
 		externalLinks,
 		internalLinks: [...internal],
+		canonical,
+		lang: (root.querySelector("html")?.getAttribute("lang") ?? "").trim() || null,
+		robots: [metas.get("robots"), metas.get("googlebot")].filter(Boolean).join(", ").toLowerCase(),
+		hreflang,
+		ogTitle: metas.has("og:title"),
+		ogImage: metas.has("og:image"),
+		viewport: metas.has("viewport"),
+		images: pictures.length,
+		imagesMissingAlt: pictures.filter((image) => image.getAttribute("alt") === undefined).length,
+		h1Count: headings.filter((h) => h.level === 1).length,
+		insecure,
 	};
 }

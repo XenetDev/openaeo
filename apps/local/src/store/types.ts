@@ -77,6 +77,7 @@ export type StoredAudit = {
 	pages: AuditPage[];
 	skipped: number;
 	own: boolean;
+	scores: AuditResult["scores"] | null;
 };
 
 export type StoredChat = {

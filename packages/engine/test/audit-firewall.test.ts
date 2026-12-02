@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createSafeFetch, type Fetched } from "../src/audit/fetch";
 import { checkFirewall, crawlerAgent } from "../src/audit/firewall";
-import { runAudit, scoreOf } from "../src/audit/run";
+import { runAudit } from "../src/audit/run";
 
 const page = (text: string, status = 200, type = "text/html"): Omit<Fetched, "url"> => ({
 	status,
@@ -114,7 +114,7 @@ test("an audit runs the test only when asked, and counts the finding once agains
 	const found = probed.findings.filter((f) => f.checkId === "crawler-firewall");
 	expect(found.length).toBe(1);
 	expect(found[0]?.title).toBe("A firewall turns away 9 AI crawlers that robots.txt allows");
-	expect(scoreOf(plain.findings, plain.pages) - scoreOf(probed.findings, probed.pages)).toBe(12);
+	expect(plain.score - probed.score).toBe(12);
 });
 
 test("the test request names the crawler and says it is OpenAEO's test", async () => {

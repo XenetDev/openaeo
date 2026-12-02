@@ -114,6 +114,7 @@ export function resultOf(audit: StoredAudit, findings: Finding[]): AuditResult {
 		pages: audit.pages,
 		findings,
 		score: audit.score ?? 0,
+		scores: audit.scores ?? { ai: audit.score ?? 0, search: audit.score ?? 0 },
 		skipped: [],
 	};
 }

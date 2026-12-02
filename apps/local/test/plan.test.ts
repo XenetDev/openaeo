@@ -73,6 +73,7 @@ test("an engine that does not know the brand comes first, and audit findings bec
 			},
 		],
 		score: 80,
+		scores: { ai: 80, search: 80 },
 		skipped: [],
 	});
 	const ids = (await buildPlan(store, project.id)).steps.map((step) => step.id);

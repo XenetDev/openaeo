@@ -139,9 +139,12 @@ export type AuditView = {
 	pages: { url: string; status: number; words: number; error?: string }[];
 	skipped: number;
 	own: boolean;
+	scores: { ai: number; search: number } | null;
 };
+export type AuditAreaId = "ai" | "search";
 export type FindingView = {
 	checkId: string;
+	areas?: AuditAreaId[];
 	severity: "high" | "medium" | "low";
 	url: string;
 	title: string;

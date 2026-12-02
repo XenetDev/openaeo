@@ -262,6 +262,7 @@ test("a clean audit gives a brief that says so", async () => {
 		pages: [{ url: "https://acme.com/", status: 200, words: 500 }],
 		findings: [],
 		score: 100,
+		scores: { ai: 100, search: 100 },
 		skipped: [],
 	};
 	expect(buildFixBrief(result)).toMatch(/No problems found/);

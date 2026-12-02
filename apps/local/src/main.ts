@@ -43,7 +43,7 @@ const get = createSafeFetch({
 	allowLoopback: true,
 	userAgent: `OpenAEO-Audit/${pkg.version} (+https://github.com/xenetdev/openaeo)`,
 });
-const audits = createAuditService({ store, get, probeCrawlers: true });
+const audits = createAuditService({ store, get, probeCrawlers: true, areas: () => ["ai"] });
 const engineDeps = { store, which: (bin: string) => Bun.which(bin) };
 const firstProvider = async () => (await buildAssistants(engineDeps))[0] ?? null;
 const runs = createRunService({

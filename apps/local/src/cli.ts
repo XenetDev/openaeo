@@ -1,4 +1,4 @@
-import { type AuditResult, type FetchPage, runAudit } from "@openaeo/engine";
+import { type AuditResult, type FetchPage, inArea, runAudit } from "@openaeo/engine";
 import { AuditError, type AuditService, toOrigin } from "./audits";
 import { ENGINE_LABELS } from "./engine-catalog";
 import { formatAudit, formatReport } from "./format";
@@ -164,7 +164,8 @@ export async function auditOnce(deps: AuditOnceDeps): Promise<number> {
 			);
 			return 1;
 		}
-		result = await runAudit({ url: origin, get: deps.get, probeCrawlers: deps.probeCrawlers });
+		const found = await runAudit({ url: origin, get: deps.get, probeCrawlers: deps.probeCrawlers });
+		result = { ...found, findings: found.findings.filter((finding) => inArea(finding.checkId, "ai")) };
 	}
 	out(deps.json ? JSON.stringify(result, null, 2) : formatAudit(result));
 	return result.findings.some((f) => f.checkId === "site-unreachable") ? 1 : 0;

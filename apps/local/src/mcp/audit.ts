@@ -68,9 +68,7 @@ function auditForAgent(full: AuditResult, skipped: number, flagged: PlanStepView
 const areaArg = z
 	.enum(["ai", "search"])
 	.optional()
-	.describe(
-		'Only the findings in one area: "ai" for what AI engines need, "search" for classic search problems. Leave out for both.',
-	);
+	.describe("Only the findings in one area of the audit, when the audit has more than one. Leave out for all of them.");
 
 export function registerAuditTools({ server, store, resolve, words }: McpContext, audits: AuditService): void {
 	const left = (audit: StoredAudit, area?: AuditArea): string | null =>
@@ -86,7 +84,7 @@ export function registerAuditTools({ server, store, resolve, words }: McpContext
 		"get_audit",
 		{
 			description:
-				"Get the latest website audit for a brand: the AI and Search scores, every problem found (crawler access, indexing, links, titles, structured data, direct answers) with its fix, the pages read, and what AI engines flagged about the brand in the latest run.",
+				"Get the latest website audit for a brand: the score, every AEO problem found (AI crawler access, structured data, direct answers) with its fix, the pages read, and what AI engines flagged about the brand in the latest run.",
 			inputSchema: { ...projectArg, area: areaArg },
 			annotations: { readOnlyHint: true },
 		},
@@ -140,7 +138,7 @@ export function registerAuditTools({ server, store, resolve, words }: McpContext
 		"run_audit",
 		{
 			description:
-				"Audit a brand's website and return its AI and Search scores and findings: what stops AI engines and search engines finding, reading or quoting it. Reads up to 100 pages and can take a minute. Run it again after fixing problems to confirm they are gone.",
+				"Audit a brand's website against AEO rules and return the score and findings. Reads up to 100 pages and can take a minute. Run it again after fixing problems to confirm they are gone.",
 			inputSchema: {
 				...projectArg,
 				url: z

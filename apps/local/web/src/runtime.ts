@@ -16,7 +16,7 @@ export const runtime = {
 	upgrade: null as (() => void) | null,
 	schedules: ["off", "daily", "weekly"],
 	questionLimit: null as number | null,
-	search: true,
+	search: false,
 	scope: "",
 	leave: null as (() => void) | null,
 	account: {

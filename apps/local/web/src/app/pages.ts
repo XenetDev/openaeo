@@ -14,7 +14,7 @@ import {
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
 import type { ShellGroup, ShellNavItem } from "@/components/app-shell";
-import { HOST_POSTS } from "../host";
+import { HOST_GROUP, HOST_POSTS, type HostPage } from "../host";
 
 type Section = "main" | "improve" | "results" | "tracking" | "hidden";
 
@@ -37,6 +37,19 @@ export const pageLabel = (id: PageId): string => PAGES.find((page) => page.id ==
 export const NEW_BRAND = "Track another brand";
 export const NEW_BRAND_KEY = "brand:new";
 export const pageKey = (id: PageId) => `page:${id}`;
+export const hostKey = (id: string) => `host:${id}`;
+export const hostGroup = (): ShellGroup | null => {
+	const group = HOST_GROUP?.();
+	return group && group.pages.length > 0
+		? {
+				label: group.label,
+				items: group.pages.map((page) => ({ id: hostKey(page.id), label: page.label, icon: page.icon })),
+			}
+		: null;
+};
+export const hostPage = (id: string | null): HostPage | null =>
+	(id && HOST_GROUP?.()?.pages.find((page) => page.id === id)) || null;
+export const hostPageFromHash = (): string | null => hostPage(window.location.hash.slice(1))?.id ?? null;
 export const brandKey = (id: string) => `brand:${id}`;
 
 const section = (name: Section): ShellNavItem[] =>

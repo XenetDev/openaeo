@@ -129,6 +129,7 @@ export type NewProject = ProjectInput & { competitors: EntityView[]; prompts: st
 
 export type Suggestions = { prompts: string[]; fallback: boolean };
 
+export type AuditAreaId = "ai" | "search";
 export type AuditView = {
 	id: string;
 	origin: string;
@@ -140,8 +141,8 @@ export type AuditView = {
 	skipped: number;
 	own: boolean;
 	scores: { ai: number; search: number } | null;
+	areas: AuditAreaId[] | null;
 };
-export type AuditAreaId = "ai" | "search";
 export type FindingView = {
 	checkId: string;
 	areas?: AuditAreaId[];

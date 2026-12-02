@@ -131,6 +131,7 @@ const MIGRATIONS = [
 	"ALTER TABLE project ADD COLUMN other_meanings TEXT NOT NULL DEFAULT '[]';",
 	"ALTER TABLE answer ADD COLUMN recommended INTEGER;",
 	"ALTER TABLE audit ADD COLUMN scores TEXT;",
+	"ALTER TABLE audit ADD COLUMN areas TEXT;",
 ];
 
 export function openDb(path: string): Database {

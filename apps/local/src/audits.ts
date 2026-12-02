@@ -1,4 +1,13 @@
-import { type AuditResult, type FetchPage, type Finding, runAudit, sameSite, toDomain } from "@openaeo/engine";
+import {
+	type AuditArea,
+	type AuditResult,
+	areasOf,
+	type FetchPage,
+	type Finding,
+	runAudit,
+	sameSite,
+	toDomain,
+} from "@openaeo/engine";
 import { type Log, logError } from "./log";
 import { createSerial } from "./serial";
 import type { Store, StoredAudit } from "./store/types";
@@ -34,6 +43,7 @@ export function createAuditService(deps: {
 	probeCrawlers?: boolean;
 	maxPages?: number | ((projectId: string) => number | Promise<number>);
 	deadlineMs?: number;
+	areas?: (projectId: string) => AuditArea[] | Promise<AuditArea[]>;
 	log?: Log;
 }) {
 	const { store } = deps;
@@ -44,7 +54,7 @@ export function createAuditService(deps: {
 	async function execute(created: StoredAudit, controller: AbortController): Promise<StoredAudit> {
 		let finished: StoredAudit | null = null;
 		try {
-			const result = await runAudit({
+			const found = await runAudit({
 				url: created.origin,
 				get: deps.get,
 				probeCrawlers: deps.probeCrawlers,
@@ -52,6 +62,14 @@ export function createAuditService(deps: {
 				deadlineMs: deps.deadlineMs,
 				signal: controller.signal,
 			});
+			const areas = deps.areas ? await deps.areas(created.projectId) : null;
+			const result: AuditResult = areas
+				? {
+						...found,
+						areas,
+						findings: found.findings.filter((finding) => areasOf(finding.checkId).some((area) => areas.includes(area))),
+					}
+				: found;
 			finished = await store.audits.finish(
 				created.id,
 				controller.signal.aborted ? "interrupted" : "done",
@@ -117,6 +135,7 @@ export function resultOf(audit: StoredAudit, findings: Finding[]): AuditResult {
 		findings,
 		score: audit.score ?? 0,
 		scores: audit.scores ?? { ai: audit.score ?? 0, search: audit.score ?? 0 },
+		areas: audit.areas ?? undefined,
 		skipped: [],
 	};
 }

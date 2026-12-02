@@ -14,6 +14,7 @@ export type AuditResult = {
 	findings: Finding[];
 	score: number;
 	scores: Record<AuditArea, number>;
+	areas?: AuditArea[];
 	skipped: string[];
 };
 

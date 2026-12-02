@@ -336,3 +336,23 @@ test("the stored audit records the address the site redirected to", async () => 
 	const done = await audits.wait((await audits.start(project.id)).id);
 	expect(done.origin).toBe("https://www.pipedrive.com");
 });
+
+test("a host can keep only some areas of an audit: the scores stay, the other findings are not stored", async () => {
+	const store = freshStore();
+	const project = seed(store);
+	const audits = createAuditService({ store, get: site().get, areas: () => ["ai"] });
+	const done = await audits.wait((await audits.start(project.id)).id);
+	expect(done.areas).toEqual(["ai"]);
+	expect(done.scores?.search).toBeLessThan(100);
+	const kept = store.audits.findings(done.id).map((finding) => finding.checkId);
+	expect(kept).toContain("crawler-blocked");
+	expect(kept).toContain("missing-title-or-description");
+	expect(kept).not.toContain("no-canonical");
+
+	const other = freshStore();
+	const whole = createAuditService({ store: other, get: site().get });
+	const full = await whole.wait((await whole.start(seed(other).id)).id);
+	expect(full.areas).toBeNull();
+	expect(other.audits.findings(full.id).map((finding) => finding.checkId)).toContain("no-canonical");
+	expect(full.score).toBe(done.score);
+});

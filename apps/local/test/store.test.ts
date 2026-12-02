@@ -209,7 +209,7 @@ test("a file database keeps its data when reopened", () => {
 		const second = openDb(path);
 		expect(createStore(second).projects.get(p.id)?.name).toBe("Kept");
 		expect(statSync(path).mode & 0o777).toBe(0o600);
-		expect(second.query("PRAGMA user_version").get()).toEqual({ user_version: 13 });
+		expect(second.query("PRAGMA user_version").get()).toEqual({ user_version: 14 });
 		second.close();
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
@@ -240,7 +240,7 @@ test("an older database gains tags on its questions without losing them", async 
 		const project = seed(before, ["kept question"]);
 		const raw = new Database(path);
 		raw.exec(
-			"ALTER TABLE audit DROP COLUMN scores; ALTER TABLE answer DROP COLUMN recommended; DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; ALTER TABLE project DROP COLUMN location; DROP TABLE brand_check; ALTER TABLE prompt DROP COLUMN tags; PRAGMA user_version = 5",
+			"ALTER TABLE audit DROP COLUMN areas; ALTER TABLE audit DROP COLUMN scores; ALTER TABLE answer DROP COLUMN recommended; DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; ALTER TABLE project DROP COLUMN location; DROP TABLE brand_check; ALTER TABLE prompt DROP COLUMN tags; PRAGMA user_version = 5",
 		);
 		raw.close();
 		const after = createStore(openDb(path));

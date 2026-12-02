@@ -72,7 +72,11 @@ const areaArg = z
 		'Only the findings in one area: "ai" for what AI engines need, "search" for classic search problems. Leave out for both.',
 	);
 
-export function registerAuditTools({ server, store, resolve }: McpContext, audits: AuditService): void {
+export function registerAuditTools({ server, store, resolve, words }: McpContext, audits: AuditService): void {
+	const left = (audit: StoredAudit, area?: AuditArea): string | null =>
+		area && audit.areas && !audit.areas.includes(area)
+			? (words.searchLocked ?? "The latest audit did not include search checks. Use run_audit to run a new one.")
+			: null;
 	const describe = async (audit: StoredAudit, area?: AuditArea): Promise<string> => {
 		const flagged = audit.own && area !== "search" ? flaggedSteps((await buildPlan(store, audit.projectId)).steps) : [];
 		return auditForAgent(resultOf(audit, await store.audits.findings(audit.id)), audit.skipped, flagged, area);
@@ -93,7 +97,7 @@ export function registerAuditTools({ server, store, resolve }: McpContext, audit
 			if (!audit) return say(`No audit yet for ${found.name}. Use run_audit to run one.`);
 			if (audit.status !== "done")
 				return say(`The latest audit of ${audit.origin} is ${audit.status}. Use run_audit to run it again.`);
-			return say(await describe(audit, area));
+			return say(left(audit, area) ?? (await describe(audit, area)));
 		},
 	);
 
@@ -110,6 +114,8 @@ export function registerAuditTools({ server, store, resolve }: McpContext, audit
 			if (isReply(found)) return found;
 			const audit = await store.audits.latest(found.id, { ownOnly: true });
 			if (audit?.status !== "done") return say(`No audit yet for ${found.name}. Use run_audit to run one.`);
+			const missing = left(audit, area);
+			if (missing) return say(missing);
 			const drafts = artefacts(resultOf(audit, await store.audits.findings(audit.id)), { name: found.name });
 			const files = STARTER_FILES.flatMap(({ key, name }) => {
 				const draft = drafts[key];

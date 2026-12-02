@@ -264,6 +264,8 @@ export function AuditScreen({
 	const within = (area: AuditAreaId) => all.filter((finding) => areasOf(finding).includes(area));
 	const findings = tab === "all" ? all : within(tab);
 	const fromAnswers = tab === "search" ? [] : flagged;
+	const withheld = audit?.areas != null && !audit.areas.includes("search");
+	const locked = withheld ? runtime.searchLocked : null;
 	const groups = AREAS.filter((area) => tab === "all" || area.area === tab);
 	const agents: FindingAgent[] = groups.map((area) => {
 		const count = findings.filter((f) => area.checks.includes(f.checkId)).length;
@@ -371,7 +373,11 @@ export function AuditScreen({
 								label="Search score"
 								value={audit.scores.search}
 								format={(n) => `${Math.round(n)} / 100`}
-								footer="How ready your pages are for Google and Bing to index."
+								footer={
+									locked
+										? "Upgrade to see what lowers it and how to fix it."
+										: "How ready your pages are for Google and Bing to index."
+								}
 							/>
 						) : null}
 						<StatCard
@@ -394,7 +400,10 @@ export function AuditScreen({
 							onChange={setTab}
 							options={TABS.map((entry) => ({
 								value: entry.value,
-								label: `${entry.label} ${entry.value === "all" ? all.length : within(entry.value).length}`,
+								label:
+									entry.value === "search" && withheld
+										? entry.label
+										: `${entry.label} ${entry.value === "all" ? all.length : within(entry.value).length}`,
 							}))}
 						/>
 					) : null}
@@ -455,7 +464,30 @@ export function AuditScreen({
 						</Card>
 					) : null}
 
-					{findings.length === 0 ? (
+					{tab === "search" && withheld ? (
+						<Card>
+							<CardHeader
+								icon={<MediumMark />}
+								title={locked ?? "This audit did not include search checks"}
+								description={
+									locked
+										? `Your Search score is ${Math.round(audit.scores?.search ?? 0)} out of 100. Upgrade to see every search problem on your site, with the fix for each.`
+										: "Run the audit again to see what stops Google and Bing finding your pages."
+								}
+								action={
+									locked && runtime.upgrade ? (
+										<Button size="sm" onClick={() => runtime.upgrade?.()}>
+											Upgrade
+										</Button>
+									) : (
+										<Button size="sm" variant="secondary" loading={starting} onClick={() => start(url.trim())}>
+											Check again
+										</Button>
+									)
+								}
+							/>
+						</Card>
+					) : findings.length === 0 ? (
 						<EmptyState
 							icon={CheckListIcon}
 							title="No problems found"

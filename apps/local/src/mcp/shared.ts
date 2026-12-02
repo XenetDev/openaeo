@@ -10,6 +10,7 @@ export type McpWords = {
 	listProjects: string;
 	runPrompts: string;
 	schedule: string;
+	searchLocked?: string;
 };
 
 export type McpLimits = {

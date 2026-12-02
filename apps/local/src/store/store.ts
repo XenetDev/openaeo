@@ -56,6 +56,7 @@ type AuditRow = {
 	skipped: number;
 	own: number;
 	scores: string | null;
+	areas: string | null;
 };
 type FindingRow = {
 	check_id: string;
@@ -197,6 +198,7 @@ const toAudit = (r: AuditRow): StoredAudit => ({
 	skipped: r.skipped,
 	own: r.own === 1,
 	scores: r.scores ? (JSON.parse(r.scores) as StoredAudit["scores"]) : null,
+	areas: r.areas ? (JSON.parse(r.areas) as StoredAudit["areas"]) : null,
 });
 
 export function createStore(db: Database) {
@@ -497,13 +499,14 @@ export function createStore(db: Database) {
 		finish(id: string, status: AuditStatus, result: AuditResult | null): StoredAudit | null {
 			db.transaction(() => {
 				db.query(
-					"UPDATE audit SET origin = COALESCE(?, origin), status = ?, finished_at = ?, score = ?, scores = ?, pages = ?, skipped = ? WHERE id = ?",
+					"UPDATE audit SET origin = COALESCE(?, origin), status = ?, finished_at = ?, score = ?, scores = ?, areas = ?, pages = ?, skipped = ? WHERE id = ?",
 				).run(
 					result?.origin ?? null,
 					status,
 					Date.now(),
 					result?.score ?? null,
 					result ? JSON.stringify(result.scores) : null,
+					result?.areas ? JSON.stringify(result.areas) : null,
 					JSON.stringify(result?.pages ?? []),
 					result?.skipped.length ?? 0,
 					id,

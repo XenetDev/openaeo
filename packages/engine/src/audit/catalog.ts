@@ -1,13 +1,12 @@
 export type AuditArea = "ai" | "search";
 export const AUDIT_AREAS: AuditArea[] = ["ai", "search"];
 
-type Entry = { areas: AuditArea[]; site?: boolean };
+export type CheckEntry = { areas: AuditArea[]; site?: boolean };
 
 const AI: AuditArea[] = ["ai"];
-const SEARCH: AuditArea[] = ["search"];
 const BOTH: AuditArea[] = ["ai", "search"];
 
-export const CHECKS: Record<string, Entry> = {
+export const CHECKS: Record<string, CheckEntry> = {
 	"site-unreachable": { areas: BOTH, site: true },
 	"robots-error": { areas: BOTH, site: true },
 	"robots-missing": { areas: BOTH, site: true },
@@ -31,28 +30,12 @@ export const CHECKS: Record<string, Entry> = {
 	"search-bot-blocked": { areas: BOTH, site: true },
 	"not-https": { areas: BOTH, site: true },
 	"sitemap-missing": { areas: BOTH, site: true },
-	"sitemap-not-in-robots": { areas: SEARCH, site: true },
 	noindex: { areas: BOTH },
-	"canonical-mismatch": { areas: SEARCH },
-	"no-canonical": { areas: SEARCH },
-	"title-length": { areas: SEARCH },
-	"description-length": { areas: SEARCH },
-	"multiple-h1": { areas: SEARCH },
-	"images-missing-alt": { areas: SEARCH },
-	"no-lang": { areas: SEARCH },
-	"no-viewport": { areas: SEARCH },
-	"no-open-graph": { areas: SEARCH },
-	"mixed-content": { areas: SEARCH },
-	"thin-content": { areas: SEARCH },
-	"hreflang-no-self": { areas: SEARCH },
-	"redirect-chain": { areas: SEARCH },
-	"duplicate-title": { areas: SEARCH },
-	"duplicate-description": { areas: SEARCH },
-	"broken-internal-link": { areas: SEARCH },
-	"sitemap-broken-page": { areas: SEARCH },
-	"page-server-error": { areas: SEARCH },
-	"orphan-page": { areas: SEARCH },
 };
+
+export function addChecks(entries: Record<string, CheckEntry>): void {
+	for (const [id, entry] of Object.entries(entries)) if (!(id in CHECKS)) CHECKS[id] = entry;
+}
 
 export const areasOf = (checkId: string): AuditArea[] => CHECKS[checkId]?.areas ?? AI;
 export const isSiteCheck = (checkId: string): boolean => CHECKS[checkId]?.site === true;

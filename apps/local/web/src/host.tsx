@@ -22,6 +22,9 @@ export type HostGroup = { label: string; pages: HostPage[] };
 /** Pages of the host's own, listed under their own heading in the sidebar. */
 export const HOST_GROUP: (() => HostGroup | null) | null = null;
 
+/** Groups for the findings of a host's own audit checks. */
+export const HOST_AUDIT_GROUPS: { id: string; name: string; checks: string[] }[] = [];
+
 /** A card for the bottom of the sidebar, e.g. what is left of a plan. */
 export const HOST_SIDE: (() => ReactNode) | null = null;
 

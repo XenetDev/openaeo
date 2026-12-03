@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
 import { CodeBlock } from "@/components/ui/code-block-clean";
 import { SegmentedControl } from "@/components/ui/segmented-control-clean";
 import { StatCard } from "@/components/ui/stat-card-clean";
+import { HOST_AUDIT_GROUPS } from "../host";
 import { runtime } from "../runtime";
 import { AgentMark, FilesMark, HighMark, LowMark, MediumMark, SkippedMark } from "./command-icons";
 import { EngineLogo, Page, when } from "./shared";
@@ -48,6 +49,10 @@ const AREAS: { id: string; area: AuditAreaId; name: string; checks: string[] }[]
 			"robots-missing",
 			"llms-txt-missing",
 			"site-unreachable",
+			"search-bot-blocked",
+			"noindex",
+			"sitemap-missing",
+			"not-https",
 		],
 	},
 	{
@@ -75,48 +80,7 @@ const AREAS: { id: string; area: AuditAreaId; name: string; checks: string[] }[]
 			"no-outbound-citations",
 		],
 	},
-	{
-		id: "indexing",
-		area: "search",
-		name: "Indexing",
-		checks: [
-			"search-bot-blocked",
-			"noindex",
-			"canonical-mismatch",
-			"no-canonical",
-			"sitemap-missing",
-			"sitemap-not-in-robots",
-			"sitemap-broken-page",
-			"not-https",
-			"hreflang-no-self",
-		],
-	},
-	{
-		id: "links",
-		area: "search",
-		name: "Links and redirects",
-		checks: ["broken-internal-link", "redirect-chain", "orphan-page", "page-server-error"],
-	},
-	{
-		id: "titles",
-		area: "search",
-		name: "Titles and content",
-		checks: [
-			"duplicate-title",
-			"duplicate-description",
-			"title-length",
-			"description-length",
-			"multiple-h1",
-			"thin-content",
-			"images-missing-alt",
-		],
-	},
-	{
-		id: "setup",
-		area: "search",
-		name: "Page setup",
-		checks: ["no-viewport", "mixed-content", "no-lang", "no-open-graph"],
-	},
+	...HOST_AUDIT_GROUPS.map((group) => ({ ...group, area: "search" as const })),
 ];
 const TABS: { value: "all" | AuditAreaId; label: string; what: string }[] = [
 	{ value: "all", label: "All", what: "" },

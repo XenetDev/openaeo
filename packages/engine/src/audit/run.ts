@@ -1,9 +1,10 @@
-import { type AuditArea, inArea, isSiteCheck } from "./catalog";
+import { type AuditArea, addChecks, inArea, isSiteCheck } from "./catalog";
 import { checkPage, checkSite, type Finding, type Severity } from "./checks";
+import type { AuditExtension } from "./extension";
 import { AuditFetchError, type Fetched, type FetchPage } from "./fetch";
 import { checkFirewall } from "./firewall";
 import { type PageModel, parsePage } from "./page";
-import { type Crawled, checkAcross, checkSearchPage, checkSearchSite, sitemapsIn } from "./search-checks";
+import { type Crawled, checkSearchPage, checkSearchSite, sitemapsIn } from "./search-checks";
 
 export type AuditPage = { url: string; status: number; words: number; error?: string };
 
@@ -22,6 +23,7 @@ export type RunAuditOptions = {
 	url: string;
 	get: FetchPage;
 	probeCrawlers?: boolean;
+	extra?: AuditExtension;
 	maxPages?: number;
 	maxLinkChecks?: number;
 	deadlineMs?: number;
@@ -99,6 +101,8 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 		throw new Error("That is not a web address OpenAEO can audit.");
 	}
 
+	const extra = o.extra;
+	if (extra) addChecks(extra.checks);
 	const startedAt = (o.now ?? Date.now)();
 	const maxPages = Math.max(1, Math.floor(o.maxPages ?? DEFAULT_MAX_PAGES));
 	const concurrency = Math.max(1, Math.floor(o.concurrency ?? 4));
@@ -210,6 +214,7 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 	};
 	const findings: Finding[] = checkSite({ origin, robots, llms, paths: [landing, ...chosen].map(pathOf) });
 	findings.push(...checkSearchSite({ origin, robots, sitemapFound: sitemap !== null }));
+	if (extra?.site) findings.push(...extra.site({ origin, robots, sitemapFound: sitemap !== null }));
 
 	if (o.probeCrawlers) {
 		const firewall = await checkFirewall({ get: o.get, url: landing, home, robots, signal: o.signal });
@@ -221,7 +226,11 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 	const statuses = new Map<string, number>([homeUrl, landing, `${origin}/`].map((url) => [url, home.status]));
 	const pages: AuditPage[] = [{ url: landing, status: home.status, words: homePage.words }];
 	const crawled: Crawled[] = [{ url: landing, status: home.status, model: homePage, inSitemap: true }];
-	const perPage: Finding[] = [...checkPage(homePage, startedAt), ...checkSearchPage(homePage, home, listed)];
+	const perPage: Finding[] = [
+		...checkPage(homePage, startedAt),
+		...checkSearchPage(homePage, home, listed),
+		...(extra?.page?.(homePage, home, listed) ?? []),
+	];
 
 	type Job = { url: string; depth: number; seed: boolean };
 	type Outcome = { page?: AuditPage; model?: PageModel; findings: Finding[]; status: number } | null;
@@ -253,7 +262,11 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 				status: got.status,
 				model,
 				page: { url: job.url, status: got.status, words: model.words },
-				findings: [...checkPage(model, startedAt), ...checkSearchPage(model, got, inSitemap.has(job.url))],
+				findings: [
+					...checkPage(model, startedAt),
+					...checkSearchPage(model, got, inSitemap.has(job.url)),
+					...(extra?.page?.(model, got, inSitemap.has(job.url)) ?? []),
+				],
 			};
 		} catch (error) {
 			return {
@@ -345,14 +358,15 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 		return status === undefined || (status >= 200 && status < 300);
 	});
 	findings.push(...perPage);
-	findings.push(
-		...checkAcross({
-			pages: crawled,
-			statusOf: (url) => statuses.get(url),
-			complete: unreadPages.length === 0 && pages.length < maxPages && !stopped(),
-			sitemapFound: listed,
-		}),
-	);
+	if (extra?.across)
+		findings.push(
+			...extra.across({
+				pages: crawled,
+				statusOf: (url) => statuses.get(url),
+				complete: unreadPages.length === 0 && pages.length < maxPages && !stopped(),
+				sitemapFound: listed,
+			}),
+		);
 	const scoreFor = (area: AuditArea) =>
 		scoreOf(
 			findings.filter((finding) => inArea(finding.checkId, area)),

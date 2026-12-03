@@ -4,7 +4,7 @@ import { AuditError, createAuditService } from "../src/audits";
 import { parseArgs } from "../src/cli";
 import { createRunService } from "../src/runs";
 import { createHandler } from "../src/server/handler";
-import { freshStore, seed } from "./helpers";
+import { freshStore, hostChecks, seed } from "./helpers";
 
 const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
 const page = (title: string) =>
@@ -152,7 +152,7 @@ test("deleting a project stops its running audit", async () => {
 function api() {
 	const store = freshStore();
 	const project = seed(store);
-	const audits = createAuditService({ store, get: site().get });
+	const audits = createAuditService({ store, get: site().get, extra: hostChecks });
 	const runs = createRunService({ store, providers: () => [] });
 	const handler = createHandler({ store, runs, audits, engines: () => [], token: "t", port: 4747, assets: () => null });
 	const call = async (method: string, path: string, body?: unknown) => {
@@ -210,19 +210,19 @@ test("the api gives both scores, each finding's area, and a brief for one area",
 	const areaOf = (checkId: string) =>
 		latest.json.findings.find((finding: { checkId: string }) => finding.checkId === checkId)?.areas;
 	expect(areaOf("crawler-blocked")).toEqual(["ai"]);
-	expect(areaOf("no-canonical")).toEqual(["search"]);
+	expect(areaOf("host-check")).toEqual(["search"]);
 	expect(areaOf("no-h1") ?? areaOf("missing-title-or-description")).toEqual(["ai", "search"]);
 
 	const search = await call("GET", `/api/audits/${started.json.audit.id}/brief?area=search`);
 	expect(search.text).toContain("in Search");
-	expect(search.text).toContain("(no-canonical)");
+	expect(search.text).toContain("(host-check)");
 	expect(search.text).not.toContain("(crawler-blocked)");
 	const ai = await call("GET", `/api/audits/${started.json.audit.id}/brief?area=ai`);
 	expect(ai.text).toContain("(crawler-blocked)");
-	expect(ai.text).not.toContain("(no-canonical)");
+	expect(ai.text).not.toContain("(host-check)");
 	const whole = await call("GET", `/api/audits/${started.json.audit.id}/brief?area=nonsense`);
 	expect(whole.text).toContain("(crawler-blocked)");
-	expect(whole.text).toContain("(no-canonical)");
+	expect(whole.text).toContain("(host-check)");
 });
 
 test("the api reports audit problems with the right status", async () => {
@@ -340,19 +340,19 @@ test("the stored audit records the address the site redirected to", async () => 
 test("a host can keep only some areas of an audit: the scores stay, the other findings are not stored", async () => {
 	const store = freshStore();
 	const project = seed(store);
-	const audits = createAuditService({ store, get: site().get, areas: () => ["ai"] });
+	const audits = createAuditService({ store, get: site().get, extra: hostChecks, areas: () => ["ai"] });
 	const done = await audits.wait((await audits.start(project.id)).id);
 	expect(done.areas).toEqual(["ai"]);
 	expect(done.scores?.search).toBeLessThan(100);
 	const kept = store.audits.findings(done.id).map((finding) => finding.checkId);
 	expect(kept).toContain("crawler-blocked");
 	expect(kept).toContain("missing-title-or-description");
-	expect(kept).not.toContain("no-canonical");
+	expect(kept).not.toContain("host-check");
 
 	const other = freshStore();
-	const whole = createAuditService({ store: other, get: site().get });
+	const whole = createAuditService({ store: other, get: site().get, extra: hostChecks });
 	const full = await whole.wait((await whole.start(seed(other).id)).id);
 	expect(full.areas).toBeNull();
-	expect(other.audits.findings(full.id).map((finding) => finding.checkId)).toContain("no-canonical");
+	expect(other.audits.findings(full.id).map((finding) => finding.checkId)).toContain("host-check");
 	expect(full.score).toBe(done.score);
 });

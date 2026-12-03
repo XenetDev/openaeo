@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { areasOf, CHECKS, inArea } from "../src/audit/catalog";
+import { addChecks, areasOf, CHECKS, inArea } from "../src/audit/catalog";
+import type { AuditExtension } from "../src/audit/extension";
 import type { Fetched } from "../src/audit/fetch";
 import { parsePage } from "../src/audit/page";
 import { runAudit } from "../src/audit/run";
@@ -50,7 +51,7 @@ const ids = (findings: { checkId: string; url: string }[], url?: string) =>
 const searchIds = (findings: { checkId: string; url: string }[], url?: string) =>
 	ids(findings, url).filter((id) => inArea(id, "search") && !inArea(id, "ai"));
 
-test("every check belongs to an area, and the checks that existed before stay in the AI area", () => {
+test("every check belongs to an area, and a host's own checks are added without replacing the built-in ones", () => {
 	for (const id of [
 		"crawler-blocked",
 		"llms-txt-missing",
@@ -62,11 +63,14 @@ test("every check belongs to an area, and the checks that existed before stay in
 		"stale-content",
 	])
 		expect(areasOf(id)).toContain("ai");
-	expect(areasOf("no-canonical")).toEqual(["search"]);
 	for (const id of ["noindex", "search-bot-blocked", "sitemap-missing", "not-https"])
 		expect(areasOf(id)).toEqual(["ai", "search"]);
 	expect(areasOf("something-new")).toEqual(["ai"]);
 	expect(Object.values(CHECKS).every((entry) => entry.areas.length > 0)).toBe(true);
+
+	addChecks({ "host-only": { areas: ["search"] }, noindex: { areas: ["search"] } });
+	expect(areasOf("host-only")).toEqual(["search"]);
+	expect(areasOf("noindex")).toEqual(["ai", "search"]);
 });
 
 test("a page's search details are read from its head and images", () => {
@@ -93,55 +97,18 @@ test("a page's search details are read from its head and images", () => {
 	});
 });
 
-test("a well-made page has no search findings, and each problem is reported once", () => {
-	const url = "https://acme.com/guide";
-	const clean = parsePage(url, good(url));
-	expect(checkSearchPage(clean, { redirects: [] }, true)).toEqual([]);
-
-	const bad = parsePage(
-		url,
-		`<html><head><title>Hi</title><meta name="description" content="Short."><meta name="robots" content="noindex">
-<link rel="canonical" href="https://acme.com/other"><link rel="alternate" hreflang="fr" href="https://acme.com/fr">
-<link rel="stylesheet" href="http://cdn.example/a.css"></head>
-<body><h1>A</h1><h1>B</h1><img src="/a.png"><p>${words(30)}</p></body></html>`,
-	);
-	const found = checkSearchPage(bad, { redirects: ["https://acme.com/a", "https://acme.com/guide"] }, true);
-	expect(ids(found)).toEqual(
-		[
-			"canonical-mismatch",
-			"description-length",
-			"hreflang-no-self",
-			"images-missing-alt",
-			"mixed-content",
-			"multiple-h1",
-			"no-lang",
-			"no-open-graph",
-			"no-viewport",
-			"noindex",
-			"redirect-chain",
-			"thin-content",
-			"title-length",
-		].sort(),
-	);
-	expect(found.find((f) => f.checkId === "noindex")?.severity).toBe("high");
-	expect(found.every((f) => f.url === url)).toBe(true);
-});
-
-test("noindex set in a response header is found, and matters less off the sitemap", () => {
+test("a page that asks not to be indexed is found, and matters less off the sitemap", () => {
 	const url = "https://acme.com/thanks";
 	const page = parsePage(url, good(url));
-	const [finding] = checkSearchPage(page, { redirects: [], robotsTag: "noindex" }, false);
+	expect(checkSearchPage(page, {}, true)).toEqual([]);
+
+	const hidden = parsePage(url, good(url, { head: `<meta name="robots" content="noindex">` }));
+	expect(checkSearchPage(hidden, {}, true)).toMatchObject([{ checkId: "noindex", severity: "high", url }]);
+
+	const [finding] = checkSearchPage(page, { robotsTag: "noindex" }, false);
 	expect(finding).toMatchObject({ checkId: "noindex", severity: "medium" });
 	expect(finding?.evidence).toContain("X-Robots-Tag");
-	expect(checkSearchPage(page, { redirects: [], robotsTag: "max-snippet:-1" }, false)).toEqual([]);
-});
-
-test("a trailing slash is not a canonical mismatch, and a missing canonical is a small finding", () => {
-	const url = "https://acme.com/guide/";
-	const same = parsePage(url, good("https://acme.com/guide"));
-	expect(ids(checkSearchPage(same, { redirects: [] }, true))).toEqual([]);
-	const none = parsePage(url, good(url).replace(/<link rel="canonical"[^>]*>/, ""));
-	expect(checkSearchPage(none, { redirects: [] }, true)).toMatchObject([{ checkId: "no-canonical", severity: "low" }]);
+	expect(checkSearchPage(page, { robotsTag: "max-snippet:-1" }, false)).toEqual([]);
 });
 
 test("the site is checked for search bots, HTTPS and a sitemap", () => {
@@ -175,56 +142,59 @@ test("the site is checked for search bots, HTTPS and a sitemap", () => {
 		robots: robots("User-agent: *\nAllow: /"),
 		sitemapFound: true,
 	});
-	expect(quiet.map((f) => f.checkId)).toEqual(["sitemap-not-in-robots"]);
+	expect(quiet).toEqual([]);
 });
 
-test("an audit finds duplicates, broken links, dead sitemap pages and orphans across pages", async () => {
+test("a host's own checks run on the site, each page and across pages, and count in their own area", async () => {
 	const A = "https://acme.com/a";
-	const B = "https://acme.com/b";
-	const C = "https://acme.com/c";
-	const GONE = "https://acme.com/gone";
-	const { get } = site({
-		"https://acme.com/": good("https://acme.com/", { body: `<a href="/a">A</a><a href="/b">B</a>` }),
-		"https://acme.com/robots.txt": ROBOTS,
-		"https://acme.com/llms.txt": "# Acme",
-		"https://acme.com/sitemap.xml": sitemap(A, B, C, GONE),
-		[A]: good(A, { title: "The same title on two pages", body: `<a href="/missing">dead</a><a href="/b">B</a>` }),
-		[B]: good(B, { title: "The same title on two pages", description: `${DESCRIPTION} shared` }),
-		[C]: good(C, { description: `${DESCRIPTION} shared` }),
-	});
-	const result = await runAudit({ url: "acme.com", get, now: () => NOW });
-
-	expect(searchIds(result.findings, A)).toEqual(["broken-internal-link", "duplicate-title"]);
-	expect(searchIds(result.findings, B)).toEqual(["duplicate-description", "duplicate-title"]);
-	expect(searchIds(result.findings, C)).toEqual(["duplicate-description", "orphan-page"]);
-	expect(searchIds(result.findings, GONE)).toEqual(["sitemap-broken-page"]);
-	expect(result.findings.find((f) => f.checkId === "broken-internal-link")?.evidence).toContain(
-		"https://acme.com/missing (404)",
-	);
-	expect(result.pages.map((p) => p.url)).toEqual(["https://acme.com/", A, B, C, GONE]);
-	expect(result.skipped).toEqual([]);
-});
-
-test("search problems lower the Search score and leave the AI score alone", async () => {
-	const A = "https://acme.com/a";
-	const pages = (extra: string) => ({
-		"https://acme.com/": good("https://acme.com/", { body: `<a href="/a">A</a>` }),
+	const pages = {
+		"https://acme.com/": good("https://acme.com/", { body: `<a href="/a">A</a><a href="/missing">dead</a>` }),
 		"https://acme.com/robots.txt": ROBOTS,
 		"https://acme.com/llms.txt": "# Acme",
 		"https://acme.com/sitemap.xml": sitemap(A),
-		[A]: good(A, { head: extra }),
+		[A]: good(A),
+	};
+	const seen: string[] = [];
+	const finding = (checkId: string, url: string) => ({
+		checkId,
+		severity: "medium" as const,
+		url,
+		title: checkId,
+		evidence: "",
+		fix: "",
 	});
-	const clean = await runAudit({ url: "acme.com", get: site(pages("")).get, now: () => NOW });
-	const flawed = await runAudit({
-		url: "acme.com",
-		get: site(pages(`<link rel="alternate" hreflang="fr" href="https://acme.com/fr/a">`)).get,
-		now: () => NOW,
-	});
-	expect(searchIds(flawed.findings)).toEqual(["hreflang-no-self"]);
-	expect(flawed.score).toBe(clean.score);
-	expect(flawed.scores.ai).toBe(clean.scores.ai);
-	expect(flawed.scores.search).toBeLessThan(clean.scores.search);
-	expect(clean.scores.search).toBe(100);
+	const extra: AuditExtension = {
+		checks: { "host-site": { areas: ["search"], site: true }, "host-page": { areas: ["search"] } },
+		site: (input) => {
+			seen.push(`site ${input.origin} sitemap=${input.sitemapFound}`);
+			return [finding("host-site", `${input.origin}/`)];
+		},
+		page: (page, fetched, inSitemap) => {
+			seen.push(`page ${page.url} ${fetched.status} sitemap=${inSitemap}`);
+			return page.url === A ? [finding("host-page", page.url)] : [];
+		},
+		across: (input) => {
+			seen.push(
+				`across ${input.pages.length} complete=${input.complete} dead=${input.statusOf("https://acme.com/missing")}`,
+			);
+			return [];
+		},
+	};
+	const plain = await runAudit({ url: "acme.com", get: site(pages).get, now: () => NOW });
+	const extended = await runAudit({ url: "acme.com", get: site(pages).get, now: () => NOW, extra });
+
+	expect(seen).toEqual([
+		"site https://acme.com sitemap=true",
+		"page https://acme.com/ 200 sitemap=true",
+		"page https://acme.com/a 200 sitemap=true",
+		"across 2 complete=true dead=404",
+	]);
+	expect(searchIds(plain.findings)).toEqual([]);
+	expect(searchIds(extended.findings)).toEqual(["host-page", "host-site"]);
+	expect(plain.scores.search).toBe(100);
+	expect(extended.scores.search).toBeLessThan(100);
+	expect(extended.score).toBe(plain.score);
+	expect(extended.scores.ai).toBe(plain.scores.ai);
 });
 
 test("an audit follows links beyond the sitemap, and a dead link is not counted as an unread page", async () => {
@@ -242,12 +212,10 @@ test("an audit follows links beyond the sitemap, and a dead link is not counted 
 	const result = await runAudit({ url: "acme.com", get, now: () => NOW });
 	expect(result.pages.map((p) => p.url)).toEqual(["https://acme.com/", A, EXTRA, DEEP]);
 	expect(result.pages.every((p) => !p.error)).toBe(true);
-	expect(searchIds(result.findings, A)).toContain("broken-internal-link");
 
 	const capped = await runAudit({ url: "acme.com", get, now: () => NOW, maxPages: 3 });
 	expect(capped.pages.map((p) => p.url)).toEqual(["https://acme.com/", A, EXTRA]);
 	expect(capped.skipped).toEqual([]);
-	expect(ids(capped.findings)).not.toContain("orphan-page");
 });
 
 test("a sitemap named only in robots.txt is used", async () => {
@@ -279,7 +247,6 @@ test("an audit that runs out of time keeps what it read and lists the rest as sk
 	expect(result.pages.length).toBeLessThan(13);
 	expect(result.pages.length - 1 + result.skipped.length).toBe(12);
 	expect(result.scores.ai).toBeGreaterThan(0);
-	expect(ids(result.findings)).not.toContain("orphan-page");
 });
 
 test("a brief for an audit without the Search area gives one score", async () => {

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { addChecks } from "@openaeo/engine";
 import { brandQuestion } from "../src/brand-check";
 import { buildPlan, setStepDone } from "../src/plan";
 import { createRunService } from "../src/runs";
@@ -102,6 +103,7 @@ test("a brand with an audit and no run still gets its website steps, split into 
 		evidence: "",
 		fix: "",
 	});
+	addChecks({ "host-check": { areas: ["search"] }, "host-check-two": { areas: ["search"] } });
 	const audit = store.audits.create(project.id, "https://pipedrive.com", true);
 	store.audits.finish(audit.id, "done", {
 		origin: "https://pipedrive.com",
@@ -109,8 +111,8 @@ test("a brand with an audit and no run still gets its website steps, split into 
 		pages: [{ url: "https://pipedrive.com/", status: 200, words: 500 }],
 		findings: [
 			finding("no-structured-data", "medium", "No structured data"),
-			finding("page-server-error", "high", "A page returns a server error"),
-			finding("images-missing-alt", "low", "Images have no alt text"),
+			finding("host-check", "high", "A host's own check"),
+			finding("host-check-two", "low", "Another of the host's checks"),
 		],
 		score: 85,
 		scores: { ai: 85, search: 60 },

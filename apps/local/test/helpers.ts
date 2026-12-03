@@ -1,3 +1,4 @@
+import type { AuditExtension } from "@openaeo/engine";
 import {
 	type Answer,
 	type EngineId,
@@ -71,3 +72,10 @@ export function recordLog() {
 	};
 	return { log, entries };
 }
+
+export const hostChecks: AuditExtension = {
+	checks: { "host-check": { areas: ["search"] } },
+	page: (page) => [
+		{ checkId: "host-check", severity: "low", url: page.url, title: "A host's own check", evidence: "", fix: "" },
+	],
+};

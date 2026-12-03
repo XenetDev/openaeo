@@ -7,7 +7,7 @@
 - An audit reads up to 100 pages (was 25), follows links as well as the sitemap, finds a sitemap named only in robots.txt, and keeps what it has read if it runs out of time
 - The plan shows the website step before the first run
 - The Audit badge in the sidebar counts critical and warning problems only
-- A host can add areas to the audit and choose which ones a workspace sees
+- A host can add its own checks to the audit, in their own area with its own score, and choose which areas a workspace sees
 - A host can add pages of its own to the sidebar, under their own heading
 - The sidebar has Overview and Ask Aeo at the top, then Plan and Audit under Improve, above Results and Tracking
 - The audit tests for a firewall that turns away AI crawlers robots.txt allows: it asks for the home page again under each crawler's name and reports the ones refused, in one finding. The test request says it is OpenAEO's. Local addresses are not tested

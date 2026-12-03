@@ -109,7 +109,7 @@ test("a brand with an audit and no run still gets its website steps, split into 
 		pages: [{ url: "https://pipedrive.com/", status: 200, words: 500 }],
 		findings: [
 			finding("no-structured-data", "medium", "No structured data"),
-			finding("noindex", "high", "The page tells search engines not to index it"),
+			finding("page-server-error", "high", "A page returns a server error"),
 			finding("images-missing-alt", "low", "Images have no alt text"),
 		],
 		score: 85,

@@ -16,7 +16,7 @@ import { HOST_SIDE } from "../host";
 import { runtime } from "../runtime";
 import { AgentMark, AuditMark, BrandMark, BriefMark, RunMark, SuggestMark } from "../screens/command-icons";
 import { saveTheme, storedTheme, type Theme } from "../theme";
-import { brandKey, isPage, NAV, NAV_GROUPS, NEW_BRAND, NEW_BRAND_KEY, pageKey } from "./pages";
+import { brandKey, hostGroup, hostKey, isPage, NAV, NAV_GROUPS, NEW_BRAND, NEW_BRAND_KEY, pageKey } from "./pages";
 import { afterVisit, isCollapsed, SIDEBAR, wantsRoom, withCollapsed } from "./sidebar";
 import type { NavBadge } from "./sidebar-badges";
 
@@ -92,9 +92,11 @@ type Props = {
 	project: ProjectView | null;
 	brand?: string;
 	page: PageId | null;
+	hosted?: string | null;
 	badges?: Partial<Record<PageId, NavBadge>>;
 	children: ReactNode;
 	onPage: (page: PageId) => void;
+	onHosted?: (id: string) => void;
 	onBrand: (id: string) => void;
 	onNewBrand: () => void;
 	onCommand: (id: string, text?: string) => void;
@@ -105,9 +107,11 @@ export function Shell({
 	project,
 	brand,
 	page,
+	hosted = null,
 	badges,
 	children,
 	onPage,
+	onHosted,
 	onBrand,
 	onNewBrand,
 	onCommand,
@@ -128,7 +132,11 @@ export function Shell({
 			: item;
 	};
 	const nav = NAV.map(marked);
-	const sections = NAV_GROUPS.map((group) => ({ ...group, items: group.items.map(marked) }));
+	const extra = hostGroup();
+	const sections = [
+		...NAV_GROUPS.map((group) => ({ ...group, items: group.items.map(marked) })),
+		...(extra && project ? [extra] : []),
+	];
 	const [sidebar, setSidebar] = useState(SIDEBAR);
 	const roomy = wantsRoom(page);
 	useEffect(() => {
@@ -140,11 +148,12 @@ export function Shell({
 		if (key === NEW_BRAND_KEY) onNewBrand();
 		else if (kind === "brand") onBrand(id);
 		else if (kind === "page" && isPage(id)) onPage(id);
+		else if (kind === "host") onHosted?.(id);
 	};
 
 	return (
 		<AppShell
-			active={page ? pageKey(page) : ""}
+			active={hosted ? hostKey(hosted) : page ? pageKey(page) : ""}
 			collapsed={isCollapsed(sidebar, roomy)}
 			onCollapsedChange={(collapsed) => setSidebar((was) => withCollapsed(was, roomy, collapsed))}
 			workspace={project?.name ?? brand ?? "OpenAEO"}

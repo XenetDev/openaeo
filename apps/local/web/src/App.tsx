@@ -4,7 +4,7 @@ import { Spinner } from "@/components/ui/spinner-clean";
 import { Toaster, toast } from "@/components/ui/toaster-clean";
 import { api } from "./api";
 import { FirstRun } from "./app/first-run";
-import { NAV, NAV_GROUPS, pageFromHash } from "./app/pages";
+import { hostPage, hostPageFromHash, NAV, NAV_GROUPS, pageFromHash } from "./app/pages";
 import { Screen } from "./app/screens";
 import { Shell } from "./app/shell";
 import { sidebarBadges } from "./app/sidebar-badges";
@@ -24,6 +24,7 @@ export function App() {
 	const { projects, project, data, engines, guard, loadProject, loadState } = workspace;
 	const projectId = project?.id ?? null;
 	const [page, setPage] = useState<PageId>(pageFromHash);
+	const [hosted, setHosted] = useState<string | null>(hostPageFromHash);
 	const [creating, setCreating] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [answerFilter, setAnswerFilter] = useState("");
@@ -33,7 +34,10 @@ export function App() {
 	const { setup, begin: beginSetup, finish: finishSetup } = useSetup(loadProject);
 
 	useEffect(() => {
-		const onHash = () => setPage(pageFromHash());
+		const onHash = () => {
+			setPage(pageFromHash());
+			setHosted(hostPageFromHash());
+		};
 		window.addEventListener("hashchange", onHash);
 		return () => window.removeEventListener("hashchange", onHash);
 	}, []);
@@ -50,6 +54,13 @@ export function App() {
 	const navigate = (next: PageId) => {
 		window.location.hash = next;
 		setPage(next);
+		setHosted(null);
+		workspace.clearError();
+	};
+	const openHosted = (next: string) => {
+		window.location.hash = next;
+		setHosted(next);
+		setCreating(false);
 		workspace.clearError();
 	};
 	const openBrand = (id: string) => {
@@ -188,39 +199,47 @@ export function App() {
 		}
 	};
 
+	const own = hostPage(hosted);
+
 	return (
 		<Shell
 			projects={projects}
 			project={project}
 			page={page}
+			hosted={own?.id}
 			badges={data ? sidebarBadges(data, runtime.questionLimit) : undefined}
 			onPage={(next) => {
 				setCreating(false);
 				navigate(next);
 			}}
+			onHosted={openHosted}
 			onBrand={openBrand}
 			onNewBrand={() => setCreating(true)}
 			onCommand={runCommand}
 		>
-			<Screen
-				page={page}
-				context={{
-					workspace,
-					project,
-					data,
-					suggestions,
-					rivals,
-					chat,
-					answerFilter,
-					setAnswerFilter,
-					navigate,
-					act,
-					startRun,
-					cancelRun,
-					copyBrief,
-					trackQuestion,
-				}}
-			/>
+			{own ? (
+				own.render(project)
+			) : (
+				<Screen
+					page={page}
+					context={{
+						workspace,
+						project,
+						data,
+						suggestions,
+						rivals,
+						chat,
+						answerFilter,
+						setAnswerFilter,
+						navigate,
+						act,
+						startRun,
+						cancelRun,
+						copyBrief,
+						trackQuestion,
+					}}
+				/>
+			)}
 			<Toaster position="bottom-right" />
 		</Shell>
 	);

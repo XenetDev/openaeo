@@ -62,7 +62,9 @@ test("every check belongs to an area, and the checks that existed before stay in
 		"stale-content",
 	])
 		expect(areasOf(id)).toContain("ai");
-	expect(areasOf("noindex")).toEqual(["search"]);
+	expect(areasOf("no-canonical")).toEqual(["search"]);
+	for (const id of ["noindex", "search-bot-blocked", "sitemap-missing", "not-https"])
+		expect(areasOf(id)).toEqual(["ai", "search"]);
 	expect(areasOf("something-new")).toEqual(["ai"]);
 	expect(Object.values(CHECKS).every((entry) => entry.areas.length > 0)).toBe(true);
 });
@@ -215,10 +217,10 @@ test("search problems lower the Search score and leave the AI score alone", asyn
 	const clean = await runAudit({ url: "acme.com", get: site(pages("")).get, now: () => NOW });
 	const flawed = await runAudit({
 		url: "acme.com",
-		get: site(pages(`<meta name="robots" content="noindex">`)).get,
+		get: site(pages(`<link rel="alternate" hreflang="fr" href="https://acme.com/fr/a">`)).get,
 		now: () => NOW,
 	});
-	expect(searchIds(flawed.findings)).toEqual(["noindex"]);
+	expect(searchIds(flawed.findings)).toEqual(["hreflang-no-self"]);
 	expect(flawed.score).toBe(clean.score);
 	expect(flawed.scores.ai).toBe(clean.scores.ai);
 	expect(flawed.scores.search).toBeLessThan(clean.scores.search);
@@ -278,4 +280,19 @@ test("an audit that runs out of time keeps what it read and lists the rest as sk
 	expect(result.pages.length - 1 + result.skipped.length).toBe(12);
 	expect(result.scores.ai).toBeGreaterThan(0);
 	expect(ids(result.findings)).not.toContain("orphan-page");
+});
+
+test("a brief for an audit without the Search area gives one score", async () => {
+	const { buildFixBrief } = await import("../src/audit/brief");
+	const result = await runAudit({
+		url: "acme.com",
+		get: site({ "https://acme.com/": good("https://acme.com/") }).get,
+		now: () => NOW,
+	});
+	expect(buildFixBrief(result)).toContain(
+		`Score: ${result.scores.ai}/100 for AI, ${result.scores.search}/100 for search`,
+	);
+	const brief = buildFixBrief({ ...result, areas: ["ai"] });
+	expect(brief).toContain(`Score: ${result.scores.ai}/100 · `);
+	expect(brief).not.toContain("for search");
 });

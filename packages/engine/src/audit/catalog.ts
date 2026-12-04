@@ -31,6 +31,9 @@ export const CHECKS: Record<string, CheckEntry> = {
 	"not-https": { areas: BOTH, site: true },
 	"sitemap-missing": { areas: BOTH, site: true },
 	noindex: { areas: BOTH },
+	"sitemap-same-dates": { areas: BOTH, site: true },
+	"cited-page-missing": { areas: AI },
+	"pricing-without-prices": { areas: AI },
 };
 
 export function addChecks(entries: Record<string, CheckEntry>): void {

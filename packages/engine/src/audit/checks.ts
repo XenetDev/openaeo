@@ -293,5 +293,26 @@ export function checkPage(page: PageModel, now: number = Date.now()): Finding[] 
 		);
 	}
 
+	if (isPricingPage(page) && page.prices === 0 && page.words >= 30) {
+		add(
+			"pricing-without-prices",
+			"medium",
+			"Your pricing page shows no prices as text",
+			"No amount with a currency was found in the text of this page.",
+			"Write each price in the page's own text with its currency, for example R8,500 or $49 a month. Prices held in images, or filled in by a script after the page loads, cannot be read by AI engines, which then quote an old figure or someone else's.",
+		);
+	}
+
 	return findings;
+}
+
+const PRICING_PATH = /(^|\/)(pricing|prices?|price-?list|rates|fees|tariffs?|packages|costs?)(\/|\.[a-z]+)?$/i;
+const PRICING_TITLE = /\b(pricing|prices|price list)\b/i;
+
+function isPricingPage(page: PageModel): boolean {
+	if (page.isHome) return false;
+	try {
+		if (PRICING_PATH.test(new URL(page.url).pathname.replace(/\/+$/, ""))) return true;
+	} catch {}
+	return PRICING_TITLE.test(page.title) || PRICING_TITLE.test(page.h1 ?? "");
 }

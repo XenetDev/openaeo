@@ -17,6 +17,7 @@ type Options = {
 	prompts?: string[];
 	judged?: boolean;
 	read?: (prompt: string) => string;
+	repeat?: number;
 	pages?: Record<string, string>;
 };
 
@@ -68,6 +69,7 @@ export async function mcp(opts: Options = {}) {
 		sentiment: opts.judged,
 		brandCheck: opts.judged,
 		picks: Boolean(opts.read),
+		repeat: opts.repeat ? () => opts.repeat ?? 1 : undefined,
 	});
 	const get = async (url: string): Promise<Fetched> => {
 		const text = opts.pages?.[url];

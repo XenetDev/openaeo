@@ -15,6 +15,7 @@ const MAX_NAME = 80;
 const MAX_WHY = 240;
 const TRIES = 2;
 const PARALLEL = 3;
+const MAX_PARALLEL = 6;
 
 export function nameKey(name: string): string {
 	const plain = name
@@ -109,7 +110,8 @@ export async function readAnswers(
 			}
 		}
 	};
-	await Promise.all(Array.from({ length: Math.min(PARALLEL, offsets.length) }, work));
+	const workers = Math.min(offsets.length, MAX_PARALLEL, Math.max(PARALLEL, Math.ceil(offsets.length / 5)));
+	await Promise.all(Array.from({ length: workers }, work));
 	return result;
 }
 

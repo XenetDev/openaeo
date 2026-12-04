@@ -38,6 +38,16 @@ export function toOrigin(input: string): string | null {
 	}
 }
 
+async function citedOn(store: Store, projectId: string, origin: string): Promise<string[]> {
+	const run = (await store.runs.list(projectId, 10)).find((entry) => entry.status !== "running");
+	const site = toDomain(origin);
+	if (!run || !site) return [];
+	const urls = new Set<string>();
+	for (const answer of await store.answers.listByRun(run.id))
+		for (const link of [...answer.citations, ...answer.sources]) if (sameSite(link.domain, site)) urls.add(link.url);
+	return [...urls];
+}
+
 export function createAuditService(deps: {
 	store: Store;
 	get: FetchPage;
@@ -58,6 +68,7 @@ export function createAuditService(deps: {
 		try {
 			const found = await runAudit({
 				url: created.origin,
+				cited: await citedOn(store, created.projectId, created.origin),
 				get: deps.get,
 				probeCrawlers: deps.probeCrawlers,
 				extra: deps.extra,

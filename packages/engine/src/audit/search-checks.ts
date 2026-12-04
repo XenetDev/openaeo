@@ -99,3 +99,27 @@ export type Crawled = {
 	model: PageModel | null;
 	inSitemap: boolean;
 };
+
+const MIN_DATED = 8;
+const SAME_SHARE = 0.6;
+
+export const lastModified = (xml: string): string[] =>
+	[...xml.matchAll(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/gi)].map((hit) => hit[1] ?? "");
+
+export function checkSitemapDates(origin: string, dates: string[]): Finding | null {
+	if (dates.length < MIN_DATED) return null;
+	const counts = new Map<string, number>();
+	for (const date of dates) counts.set(date, (counts.get(date) ?? 0) + 1);
+	const [value, shared] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+	if (shared / dates.length < SAME_SHARE) return null;
+	return {
+		checkId: "sitemap-same-dates",
+		severity: "low",
+		url: `${origin}/sitemap.xml`,
+		title: "Most pages in your sitemap carry the same last-modified time",
+		evidence: quote(
+			`${shared} of ${dates.length} pages are stamped ${value}. That usually means the date is set when the site is built, not when a page changes.`,
+		),
+		fix: "Set each page's last-modified date from when its content last changed. Search engines and AI crawlers use the date to decide what to read again, and stop trusting it when every page says the same.",
+	};
+}

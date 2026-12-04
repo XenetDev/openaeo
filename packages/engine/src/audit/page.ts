@@ -35,6 +35,7 @@ export type PageModel = {
 	imagesMissingAlt: number;
 	h1Count: number;
 	insecure: number;
+	prices: number;
 };
 
 const NOFOLLOW = /\bnofollow\b/i;
@@ -69,6 +70,20 @@ function metaMap(root: HTMLElement): Map<string, string> {
 	}
 	return map;
 }
+
+const SYMBOL = "[$€£¥₹₩₦₱₪₫₴₽฿₺₵₡₲₸₼₾]";
+const CODE =
+	"USD|EUR|GBP|ZAR|AUD|CAD|NZD|INR|JPY|CNY|RMB|CHF|SEK|NOK|DKK|BRL|MXN|NGN|KES|GHS|UGX|TZS|EGP|MAD|AED|SAR|QAR|ILS|TRY|SGD|HKD|TWD|KRW|THB|IDR|MYR|PHP|VND|PKR|BDT|LKR|PLN|CZK|HUF|RON|BGN|RUB|UAH|COP|CLP|ARS|PEN";
+const AMOUNT = "(?:\\d{1,3}(?:[ ,.\\u00a0']\\d{3})+|\\d+)(?:[.,]\\d{1,2})?";
+const PRICE = new RegExp(
+	[
+		`(?:${SYMBOL}|\\b(?:${CODE})|(?<![\\p{L}\\d])(?:Rs\\.?|Fr\\.?|RM|Rp|KSh|R))\\s?${AMOUNT}(?![\\p{L}\\d])`,
+		`(?<![\\p{L}\\d.,])${AMOUNT}\\s?(?:${SYMBOL}|(?:${CODE})\\b|(?:kr|zł|Kč)(?![\\p{L}]))`,
+	].join("|"),
+	"gu",
+);
+
+export const countPrices = (text: string): number => text.slice(0, 200_000).match(PRICE)?.length ?? 0;
 
 export function pageText(html: string, max = 6000): string {
 	const root = parse(html);
@@ -243,5 +258,6 @@ export function parsePage(url: string, html: string): PageModel {
 		imagesMissingAlt: pictures.filter((image) => image.getAttribute("alt") === undefined).length,
 		h1Count: headings.filter((h) => h.level === 1).length,
 		insecure,
+		prices: countPrices(body.text),
 	};
 }

@@ -5,7 +5,16 @@ import { AuditFetchError, type Fetched, type FetchPage } from "./fetch";
 import { checkFirewall } from "./firewall";
 import { type PageModel, parsePage } from "./page";
 import { parseRobots, robotsAllows } from "./robots";
-import { type Crawled, checkSearchPage, checkSearchSite, NOINDEX, sitemapsIn } from "./search-checks";
+import {
+	type Crawled,
+	checkSearchPage,
+	checkSearchSite,
+	checkSitemapDates,
+	lastModified,
+	NOINDEX,
+	normalAddress,
+	sitemapsIn,
+} from "./search-checks";
 
 export type AuditPage = { url: string; status: number; words: number; error?: string };
 
@@ -27,6 +36,7 @@ export type RunAuditOptions = {
 	extra?: AuditExtension;
 	maxPages?: number;
 	maxLinkChecks?: number;
+	cited?: string[];
 	deadlineMs?: number;
 	concurrency?: number;
 	signal?: AbortSignal;
@@ -35,6 +45,7 @@ export type RunAuditOptions = {
 
 const WEIGHT: Record<Severity, number> = { high: 12, medium: 5, low: 2 };
 const MAX_DEPTH = 3;
+const MAX_CITED = 40;
 export const DEFAULT_MAX_PAGES = 100;
 const AUDIT_AGENT = "OpenAEO-Audit";
 const NOT_A_PAGE = "This address is not a web page.";
@@ -169,6 +180,7 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 
 	const homePage = { ...parsePage(landing, home.text), isHome: true };
 	let discovered: string[] = [];
+	const dates: string[] = [];
 	if (sitemap) {
 		if (/<sitemapindex/i.test(sitemap.text)) {
 			const children = locs(sitemap.text)
@@ -177,10 +189,14 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 			for (const child of children) {
 				if (o.signal?.aborted) break;
 				const got = await tryGet(child);
-				if (got && ok(got)) discovered.push(...locs(got.text));
+				if (got && ok(got)) {
+					discovered.push(...locs(got.text));
+					dates.push(...lastModified(got.text));
+				}
 			}
 		} else {
 			discovered = locs(sitemap.text);
+			dates.push(...lastModified(sitemap.text));
 		}
 	}
 	const listed = discovered.length > 0;
@@ -218,6 +234,8 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 	};
 	const findings: Finding[] = checkSite({ origin, robots, llms, paths: [landing, ...chosen].map(pathOf) });
 	findings.push(...checkSearchSite({ origin, robots, sitemapFound: sitemap !== null }));
+	const sameDates = checkSitemapDates(origin, dates);
+	if (sameDates) findings.push(sameDates);
 	if (extra?.site) findings.push(...extra.site({ origin, robots, sitemapFound: sitemap !== null }));
 
 	if (o.probeCrawlers) {
@@ -358,6 +376,33 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 			}
 		}
 		await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, checker));
+	}
+
+	if (!stopped()) {
+		const wanted = [...new Set((o.cited ?? []).map(normalAddress))]
+			.filter((url) => url.startsWith(`${origin}/`) || url === origin)
+			.slice(0, MAX_CITED);
+		let next = 0;
+		const gone: { url: string; status: number }[] = [];
+		async function checker() {
+			while (!stopped()) {
+				const url = wanted[next];
+				if (url === undefined) return;
+				next += 1;
+				const status = statuses.get(url) ?? (await tryGet(url))?.status;
+				if (status === 404 || status === 410) gone.push({ url, status });
+			}
+		}
+		await Promise.all(Array.from({ length: Math.min(concurrency, wanted.length) }, checker));
+		for (const { url, status } of gone.sort((a, b) => a.url.localeCompare(b.url)))
+			findings.push({
+				checkId: "cited-page-missing",
+				severity: "high",
+				url,
+				title: "AI answers link to a page of yours that no longer exists",
+				evidence: `This address was cited in your latest answers and now answers with status ${status}.`,
+				fix: "Bring the page back at this address, or redirect the address to the page that replaced it. Engines keep quoting an address long after it stops working, and a reader who follows it finds nothing.",
+			});
 	}
 
 	const unreadPages = skipped.filter((url) => {

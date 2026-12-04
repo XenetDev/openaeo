@@ -11,6 +11,7 @@ import { type TraceSpan, TraceWaterfall } from "@/components/ui/trace-waterfall-
 import { api } from "../api";
 import { runtime } from "../runtime";
 import { words } from "../wording";
+import { RunCompare } from "./run-compare";
 import { runTree } from "./run-tree";
 import { EngineLogo, engineLabel, Facts, Page, percent, span, when } from "./shared";
 
@@ -248,6 +249,9 @@ export function RunsScreen({
 					</aside>
 				</div>
 			)}
+			{runs && runs.length > 0 ? (
+				<RunCompare projectId={project.id} brand={project.name} runs={runs} beat={beat} />
+			) : null}
 		</Page>
 	);
 }

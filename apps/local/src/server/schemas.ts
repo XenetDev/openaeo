@@ -69,6 +69,10 @@ export const CompetitorIdeasSchema = z.object({
 	country,
 });
 export const PlanStepSchema = z.object({ done: z.boolean() });
+export const FixSchema = z.object({
+	text: z.string().trim().min(1).max(300),
+	at: z.number().int().positive().optional(),
+});
 export const PatchPromptSchema = z
 	.object({ active: z.boolean().optional(), tags: PromptTagsSchema.optional() })
 	.refine((input) => input.active !== undefined || input.tags !== undefined, "Send active or tags.");

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { compareRuns } from "../compare";
+import { listFixes, logFix } from "../fix-log";
 import { buildReport } from "../report";
 import { RunError, type RunService } from "../runs";
 import { SCHEDULES } from "../server/schemas";
@@ -101,6 +103,95 @@ export function registerRunTools({ server, store, resolve, label, words }: McpCo
 						? "A run is in progress; use cancel_run to stop it. Pass a run id to list_answers to read that run's answers."
 						: "Pass a run id to list_answers to read that run's answers.",
 					...(errors.length > 0 ? ["", "Errors", ERROR_NOTICE, ...errors.slice(0, 30)] : []),
+				].join("\n"),
+			);
+		},
+	);
+
+	server.registerTool(
+		"get_run_comparison",
+		{
+			description:
+				"Compare two of a brand's finished runs on the questions both asked: how often the brand was named and recommended before and after, which questions it gained or lost, and the fixes logged between the two dates. With no run ids it compares the latest finished run with the one before it. Run ids come from list_runs.",
+			inputSchema: {
+				...projectArg,
+				from: z.string().max(80).optional().describe("The earlier run's id. Default: the run before `to`."),
+				to: z.string().max(80).optional().describe("The later run's id. Default: the latest finished run."),
+			},
+			annotations: { readOnlyHint: true },
+		},
+		async ({ project, from, to }) => {
+			const found = await resolve(project);
+			if (isReply(found)) return found;
+			const compared = await compareRuns(store, found.id, { from, to });
+			if (!compared)
+				return say(
+					`${found.name} needs two finished runs to compare, and the run ids must be its own. Use list_runs to see them.`,
+				);
+			const { from: before, to: after, questions, counts, fixes, shared } = compared;
+			const rate = (side: typeof before) => (side.answers ? `${side.named} of ${side.answers} answers` : "no answers");
+			const changed = questions.filter((question) => question.change !== "same");
+			const tallyOf = (side: (typeof questions)[number]["before"]) =>
+				side ? `${side.named} of ${side.answers}${side.read ? `, recommended in ${side.picked}` : ""}` : "not asked";
+			return say(
+				[
+					`${found.name}: run of ${when(before.startedAt)} against run of ${when(after.startedAt)}, on the ${count(shared, "question")} both asked`,
+					`  Named in: ${rate(before)} before, ${rate(after)} after`,
+					...(before.read || after.read
+						? [`  Recommended in: ${before.picked} of ${before.read} before, ${after.picked} of ${after.read} after`]
+						: []),
+					`  Questions: ${counts.gained} gained, ${counts.lost} lost, ${counts.up} up, ${counts.down} down, ${counts.same} unchanged${
+						counts.new + counts.dropped > 0 ? `, ${counts.new} new, ${counts.dropped} no longer asked` : ""
+					}`,
+					"",
+					fixes.length > 0
+						? "Fixes logged between the two runs"
+						: "No fixes were logged between the two runs. Use log_fix to record one.",
+					...fixes.map((fix) => `  ${when(fix.at)} · ${oneLine(fix.text)}`),
+					...(changed.length > 0
+						? [
+								"",
+								"Questions that changed (named in, before then after)",
+								...changed.map(
+									(question) =>
+										`  [${question.change}] ${oneLine(question.question)}: ${tallyOf(question.before)} then ${tallyOf(question.after)}`,
+								),
+							]
+						: []),
+				].join("\n"),
+			);
+		},
+	);
+
+	server.registerTool(
+		"log_fix",
+		{
+			description:
+				"Record a fix that was shipped for a brand, with its date, so later runs can be read against it: for example a rewritten page, a corrected price or a new listing. Marking a plan step done logs one automatically. Returns the recent log.",
+			inputSchema: {
+				...projectArg,
+				text: z.string().trim().min(1).max(300).describe("What was changed, in one sentence."),
+				date: z
+					.string()
+					.regex(/^\d{4}-\d{2}-\d{2}$/)
+					.optional()
+					.describe("The day it shipped, as YYYY-MM-DD. Default: today."),
+			},
+			annotations: { readOnlyHint: false },
+		},
+		async ({ project, text, date }) => {
+			const found = await resolve(project);
+			if (isReply(found)) return found;
+			const at = date ? Date.parse(`${date}T12:00:00Z`) : undefined;
+			if (at !== undefined && !Number.isFinite(at)) return fail(`"${date}" is not a date.`);
+			await logFix(store, found.id, { text, at });
+			const fixes = await listFixes(store, found.id);
+			return say(
+				[
+					`Logged for ${found.name}. ${count(fixes.length, "fix")} on record, newest first`,
+					...fixes.slice(0, 15).map((fix) => `  ${when(fix.at)} · ${oneLine(fix.text)}`),
+					"",
+					"Use get_run_comparison after the next run to see what moved.",
 				].join("\n"),
 			);
 		},

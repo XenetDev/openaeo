@@ -305,6 +305,33 @@ export type OpportunitiesView = {
 	fixes: { title: string; severity: string; pages: number; areas?: AuditAreaId[] }[];
 };
 
+export type FixView = { id: string; at: number; text: string; step: string | null };
+
+export type ComparedSide = {
+	runId: string;
+	startedAt: number;
+	answers: number;
+	named: number;
+	read: number;
+	picked: number;
+};
+
+export type ComparedQuestion = {
+	question: string;
+	before: Omit<ComparedSide, "runId" | "startedAt"> | null;
+	after: Omit<ComparedSide, "runId" | "startedAt"> | null;
+	change: "gained" | "lost" | "up" | "down" | "same" | "new" | "dropped";
+};
+
+export type RunComparison = {
+	from: ComparedSide;
+	to: ComparedSide;
+	shared: number;
+	questions: ComparedQuestion[];
+	counts: Record<ComparedQuestion["change"], number>;
+	fixes: FixView[];
+};
+
 export type PromptStatView = {
 	promptId: string;
 	text: string;

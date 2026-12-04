@@ -11,6 +11,7 @@ import type {
 	CompetitorIdea,
 	CompetitorInsightView,
 	EntityView,
+	FixView,
 	LatestAudit,
 	NewProject,
 	Ok,
@@ -24,6 +25,7 @@ import type {
 	PromptView,
 	QuestionIdea,
 	ReportView,
+	RunComparison,
 	RunDetail,
 	RunView,
 	SettingsResponse,
@@ -130,6 +132,16 @@ export const api = {
 	updateProject: (id: string, input: ProjectInput) =>
 		call<{ project: ProjectView }>("PATCH", `/api/projects/${id}`, input),
 	deleteProject: (id: string) => call<Ok>("DELETE", `/api/projects/${id}`),
+	compare: (id: string, from?: string, to?: string) =>
+		call<{ comparison: RunComparison | null }>(
+			"GET",
+			`/api/projects/${id}/compare?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`,
+		),
+	fixes: (id: string) => call<{ fixes: FixView[] }>("GET", `/api/projects/${id}/fixes`),
+	addFix: (id: string, text: string, at?: number) =>
+		call<{ fixes: FixView[] }>("POST", `/api/projects/${id}/fixes`, { text, at }),
+	removeFix: (id: string, fix: string) =>
+		call<{ fixes: FixView[] }>("DELETE", `/api/projects/${id}/fixes/${encodeURIComponent(fix)}`),
 	competitorInsight: (id: string, name: string) =>
 		call<CompetitorInsightView>("GET", `/api/projects/${id}/competitors/${encodeURIComponent(name)}/insight`),
 	saveCompetitors: (id: string, competitors: EntityView[]) =>

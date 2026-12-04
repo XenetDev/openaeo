@@ -1,4 +1,5 @@
 import type { LostQuestion, LostReason, PlanStepView, PlanView } from "./api-types";
+import { forgetFixes, logFix, unlogStep } from "./fix-log";
 import { buildOpportunities } from "./opportunities";
 import { buildReport, promptStats } from "./report";
 import type { Project, Store } from "./store/types";
@@ -22,12 +23,18 @@ async function doneSteps(store: Store, projectId: string): Promise<string[]> {
 }
 
 export async function setStepDone(store: Store, projectId: string, stepId: string, done: boolean): Promise<void> {
-	const current = (await doneSteps(store, projectId)).filter((id) => id !== stepId);
+	const before = await doneSteps(store, projectId);
+	const current = before.filter((id) => id !== stepId);
 	await store.settings.set(doneKey(projectId), JSON.stringify(done ? [...current, stepId] : current));
+	if (done && !before.includes(stepId)) {
+		const step = (await buildSteps(store, projectId)).find((candidate) => candidate.id === stepId);
+		await logFix(store, projectId, { text: `Plan step done: ${step?.title ?? stepId}`, step: stepId });
+	} else if (!done) await unlogStep(store, projectId, stepId);
 }
 
 export async function forgetPlan(store: Store, projectId: string): Promise<void> {
 	await store.settings.remove(doneKey(projectId));
+	await forgetFixes(store, projectId);
 }
 
 type Found = Awaited<ReturnType<typeof buildOpportunities>>;

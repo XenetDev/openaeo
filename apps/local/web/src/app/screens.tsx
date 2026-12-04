@@ -36,6 +36,7 @@ const EMPTY_REPORT: ReportView = {
 	recommended: [],
 	byKind: [],
 	byWording: [],
+	pages: [],
 	topDomains: [],
 	trend: [],
 	problems: [],

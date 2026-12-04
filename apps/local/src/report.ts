@@ -7,7 +7,8 @@ import {
 	toDomain,
 	visibility,
 } from "@openaeo/engine";
-import type { BrandCheckView, PickedNameView, PicksView, PromptStatView, SplitView } from "./api-types";
+import type { BrandCheckView, CitedPageView, PickedNameView, PicksView, PromptStatView, SplitView } from "./api-types";
+import { citedPages } from "./cited-pages";
 import { tallyPicks } from "./picks";
 import { guessKind } from "./question-kinds";
 import type { Project, Prompt, Run, Store, StoredAnswer } from "./store/types";
@@ -35,6 +36,7 @@ export type Report = {
 	recommended: PickedNameView[];
 	byKind: SplitView[];
 	byWording: SplitView[];
+	pages: CitedPageView[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
 	trend: {
 		runId: string;
@@ -100,6 +102,7 @@ export function picksOf(answers: StoredAnswer[]): Picks {
 	};
 }
 
+const MAX_PAGES = 100;
 const KIND_ORDER = ["best", "persona", "alternatives", "vs", "price", "howto"];
 const WORDING_ORDER = ["buyer", "category"];
 
@@ -235,6 +238,14 @@ export async function buildReport(
 	const byKind = splitBy(asked, good, (prompt) => prompt.kind ?? guessKind(prompt.text), KIND_ORDER);
 	const byWording = splitBy(asked, good, (prompt) => prompt.wording, WORDING_ORDER);
 
+	const pages = project
+		? citedPages(good, new Map(asked.map((prompt) => [prompt.id, prompt.text])), {
+				brand: project.domains,
+				competitors: tracked.flatMap((c) => c.domains),
+				recommended: recommended.flatMap((entry) => (entry.kind === "other" && entry.domain ? [entry.domain] : [])),
+			}).slice(0, MAX_PAGES)
+		: [];
+
 	const topDomains = citedSites(good, project ? brandSites(project) : [])
 		.slice(0, 25)
 		.map(({ domain, citations, isBrand }) => ({ domain, citations, isBrand }));
@@ -279,6 +290,7 @@ export async function buildReport(
 		recommended: recommended.slice(0, 30),
 		byKind,
 		byWording,
+		pages,
 		topDomains,
 		trend,
 		problems,

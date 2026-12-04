@@ -1,7 +1,9 @@
+import { QUESTION_KINDS, QUESTION_WORDINGS, type QuestionKind, type QuestionWording } from "../api-types";
 import { formatReport } from "../format";
 import { buildReport, type Report } from "../report";
 import {
 	ANSWER_NOTICE,
+	count,
 	isReply,
 	type McpContext,
 	oneLine,
@@ -82,6 +84,29 @@ function pickLines(report: Report): string[] {
 	];
 }
 
+function splitLines(report: Report): string[] {
+	const row = (label: string, split: Report["byKind"][number]) =>
+		`  ${label}: ${count(split.questions, "question")}, named in ${split.named} of ${split.answers} answers${
+			split.read ? `, recommended in ${split.picked}` : ""
+		}`;
+	return [
+		...(report.byKind.length > 1
+			? [
+					"",
+					"By question type",
+					...report.byKind.map((split) => row(QUESTION_KINDS[split.key as QuestionKind].label, split)),
+				]
+			: []),
+		...(report.byWording.length > 1
+			? [
+					"",
+					"By wording",
+					...report.byWording.map((split) => row(QUESTION_WORDINGS[split.key as QuestionWording].label, split)),
+				]
+			: []),
+	];
+}
+
 function brandLines(name: string, report: Report, label: (engine: string) => string): string[] {
 	if (report.brand.length === 0) return [];
 	const said = report.brand.flatMap((check) => {
@@ -133,7 +158,12 @@ export function registerOverviewTools({ server, store, resolve, label }: McpCont
 			lines.push(formatReport(found.name, report, label));
 			if (report.problems.length)
 				lines.push("", "Problems in this run", ...report.problems.map((p) => `  ${label(p.engine)}: ${p.message}`));
-			lines.push(...pickLines(report), ...trendLines(report), ...brandLines(found.name, report, label));
+			lines.push(
+				...pickLines(report),
+				...splitLines(report),
+				...trendLines(report),
+				...brandLines(found.name, report, label),
+			);
 			return say(lines.join("\n"));
 		},
 	);

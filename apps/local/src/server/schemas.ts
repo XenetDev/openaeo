@@ -36,7 +36,21 @@ export const CreateProjectSchema = ProjectSchema.extend({
 });
 
 export const CompetitorsSchema = z.object({ competitors: z.array(EntitySchema).max(MAX_COMPETITORS) });
-export const AddPromptsSchema = z.object({ texts: z.array(PromptTextSchema).min(1).max(200) });
+const QuestionKindSchema = z.enum(["best", "persona", "alternatives", "vs", "price", "howto"]);
+const QuestionWordingSchema = z.enum(["category", "buyer"]);
+export const AddPromptsSchema = z.object({
+	texts: z.array(PromptTextSchema).min(1).max(200),
+	labels: z
+		.array(
+			z.object({
+				text: PromptTextSchema,
+				kind: QuestionKindSchema.nullable(),
+				wording: QuestionWordingSchema.nullable(),
+			}),
+		)
+		.max(200)
+		.optional(),
+});
 export const StartAuditSchema = z.object({ url: z.string().trim().max(2000).optional() });
 export const AskSchema = z.object({
 	question: z.string().trim().min(1, "Type a question first").max(2000),

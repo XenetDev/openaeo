@@ -10,9 +10,10 @@ import type {
 	RunItem,
 	Source,
 } from "@openaeo/engine";
-import type { ChatTurn } from "../api-types";
+import type { ChatTurn, QuestionLabels } from "../api-types";
 import type { BrandCheck } from "../brand-check";
 import { cleanCountry, cleanLocation } from "../location";
+import { guessKind } from "../question-kinds";
 import { cleanTags } from "../tags";
 import type {
 	AuditStatus,
@@ -83,7 +84,16 @@ type BrandCheckRow = {
 	question: string;
 	wrong: string;
 };
-type PromptRow = { id: string; project_id: string; text: string; active: number; tags: string; created_at: number };
+type PromptRow = {
+	id: string;
+	project_id: string;
+	text: string;
+	active: number;
+	tags: string;
+	kind: Prompt["kind"];
+	wording: Prompt["wording"];
+	created_at: number;
+};
 type RunRow = {
 	id: string;
 	project_id: string;
@@ -156,6 +166,8 @@ const toPrompt = (r: PromptRow): Prompt => ({
 	text: r.text,
 	active: r.active === 1,
 	tags: JSON.parse(r.tags) as string[],
+	kind: r.kind ?? guessKind(r.text),
+	wording: r.wording,
 	createdAt: r.created_at,
 });
 const toRun = (r: RunRow): Run => ({
@@ -320,13 +332,15 @@ export function createStore(db: Database) {
 						text,
 						active: true,
 						tags: [],
+						kind: guessKind(text),
+						wording: null,
 						createdAt: Date.now(),
 					};
 					const result = db
 						.query(
-							"INSERT OR IGNORE INTO prompt (id, project_id, text, text_key, active, created_at) VALUES (?, ?, ?, ?, 1, ?)",
+							"INSERT OR IGNORE INTO prompt (id, project_id, text, text_key, active, kind, created_at) VALUES (?, ?, ?, ?, 1, ?, ?)",
 						)
-						.run(prompt.id, projectId, text, text.toLowerCase(), prompt.createdAt);
+						.run(prompt.id, projectId, text, text.toLowerCase(), prompt.kind, prompt.createdAt);
 					if (result.changes > 0) added.push(prompt);
 				}
 			})();
@@ -337,6 +351,13 @@ export function createStore(db: Database) {
 		},
 		setTags(id: string, tags: string[]): void {
 			db.query("UPDATE prompt SET tags = ? WHERE id = ?").run(JSON.stringify(cleanTags(tags)), id);
+		},
+		setLabels(id: string, labels: QuestionLabels): void {
+			db.query("UPDATE prompt SET kind = COALESCE(?, kind), wording = COALESCE(?, wording) WHERE id = ?").run(
+				labels.kind,
+				labels.wording,
+				id,
+			);
 		},
 		tags(projectId: string): string[] {
 			const all = prompts.list(projectId).flatMap((prompt) => prompt.tags);

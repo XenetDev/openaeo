@@ -34,6 +34,8 @@ const EMPTY_REPORT: ReportView = {
 	engines: [],
 	competitors: [],
 	recommended: [],
+	byKind: [],
+	byWording: [],
 	topDomains: [],
 	trend: [],
 	problems: [],
@@ -102,7 +104,9 @@ const SCREENS: Record<Exclude<PageId, "overview">, (context: Loaded) => ReactNod
 			suggesting={suggestions.suggesting}
 			onAdd={async (texts) => {
 				try {
-					await api.addPrompts(project.id, texts);
+					const wanted = new Set(texts.map((text) => text.toLowerCase()));
+					const labels = suggestions.suggestions?.ideas?.filter((idea) => wanted.has(idea.text.toLowerCase()));
+					await api.addPrompts(project.id, texts, labels);
 					await workspace.loadProject(project.id);
 					toast.success(texts.length === 1 ? "Question tracked" : `${texts.length} questions tracked`, {
 						description: "Press Run now to ask the AI engines.",

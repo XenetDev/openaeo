@@ -14,6 +14,10 @@ test("a JSON array answer is used as the list", async () => {
 	expect(result).toEqual({
 		prompts: ["What is the best CRM for agencies?", "Which CRM is cheapest for a small team?"],
 		fallback: false,
+		ideas: [
+			{ text: "What is the best CRM for agencies?", kind: "best", wording: null },
+			{ text: "Which CRM is cheapest for a small team?", kind: "price", wording: null },
+		],
 	});
 	expect(p.calls[0]).toContain("Pipedrive");
 	expect(p.calls[0]).toContain("HubSpot");

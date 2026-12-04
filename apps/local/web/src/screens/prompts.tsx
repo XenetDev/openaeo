@@ -1,4 +1,4 @@
-import type { PromptStatView, PromptView, Suggestions } from "@api";
+import { type PromptStatView, type PromptView, QUESTION_KINDS, QUESTION_WORDINGS, type Suggestions } from "@api";
 import {
 	Add01Icon,
 	BubbleChatIcon,
@@ -70,10 +70,20 @@ export function PromptsScreen({
 	onOpen,
 }: Props) {
 	const tagsOf = new Map(prompts.map((p) => [p.id, p.tags]));
+	const labelsOf = new Map(
+		prompts.map((p) => [
+			p.id,
+			[p.kind ? QUESTION_KINDS[p.kind].label : "", p.wording ? QUESTION_WORDINGS[p.wording].label : ""].filter(Boolean),
+		]),
+	);
+	const ideaOf = new Map((suggestions?.ideas ?? []).map((idea) => [idea.text.toLowerCase(), idea]));
 	const [editing, setEditing] = useState<{ id: string; text: string; tags: string[] } | null>(null);
 	const shown = stats
 		.filter((s) => tag === "" || tagsOf.get(s.promptId)?.includes(tag))
-		.map((s) => ({ ...toKeyword(s), tags: tagsOf.get(s.promptId) ?? [] }));
+		.map((s) => ({
+			...toKeyword(s),
+			tags: [...(labelsOf.get(s.promptId) ?? []), ...(tagsOf.get(s.promptId) ?? [])],
+		}));
 	const keywords = shown.filter((k) => !k.paused);
 	const ranked = [...shown].sort((a, b) => Number(a.paused) - Number(b.paused) || b.volume - a.volume);
 	const tracked = new Set(prompts.map((p) => p.text.toLowerCase()));
@@ -105,7 +115,7 @@ export function PromptsScreen({
 								label: "Edit tags",
 								description: "Group questions by topic",
 								icon: Tag01Icon,
-								onSelect: () => setEditing({ id: k.id, text: k.text, tags: k.tags ?? [] }),
+								onSelect: () => setEditing({ id: k.id, text: k.text, tags: tagsOf.get(k.id) ?? [] }),
 							},
 							{
 								label: k.paused ? "Resume" : "Pause",
@@ -174,7 +184,7 @@ export function PromptsScreen({
 									description={
 										suggestions.fallback
 											? "Generic starting points, because no AI engine could suggest better ones."
-											: "Written by your AI engine from your website and the questions you already track. Click the ones a real buyer would ask."
+											: "Written by your AI engine from your website and the questions you already track, as a mix of question types. Click the ones a real buyer would ask."
 									}
 									action={
 										<span className="oa-inline">
@@ -207,6 +217,12 @@ export function PromptsScreen({
 													aria-label={`Track: ${text}`}
 												>
 													<span className="oa-suggest-text">{text}</span>
+													{ideaOf.get(text.toLowerCase())?.kind ? (
+														<Badge>{QUESTION_KINDS[ideaOf.get(text.toLowerCase())?.kind ?? "best"].label}</Badge>
+													) : null}
+													{ideaOf.get(text.toLowerCase())?.wording === "buyer" ? (
+														<Badge tone="purple">Buyer words</Badge>
+													) : null}
 													{text.toLowerCase().includes(brand.toLowerCase()) ? (
 														<Badge tone="info">Names you</Badge>
 													) : null}

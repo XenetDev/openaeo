@@ -1,4 +1,5 @@
 import type { Provider } from "@openaeo/engine";
+import type { Suggestions } from "../api-types";
 import type { AskOptions } from "../ask";
 import type { ReadPage } from "../ask-agent";
 import type { AuditService } from "../audits";
@@ -22,7 +23,7 @@ export type ApiDeps = {
 	runs: RunService;
 	audits?: AuditService;
 	engines: () => Awaitable<EngineStatus[]>;
-	suggest?: (context: SuggestContext) => Promise<{ prompts: string[]; fallback: boolean }>;
+	suggest?: (context: SuggestContext) => Promise<Suggestions>;
 	askProvider?: (engine?: string) => Awaitable<Provider | null>;
 	readPage?: ReadPage;
 	describeSite?: (domain: string) => Promise<string | null>;

@@ -7,9 +7,10 @@ import {
 	toDomain,
 	visibility,
 } from "@openaeo/engine";
-import type { BrandCheckView, PickedNameView, PicksView, PromptStatView } from "./api-types";
+import type { BrandCheckView, PickedNameView, PicksView, PromptStatView, SplitView } from "./api-types";
 import { tallyPicks } from "./picks";
-import type { Project, Run, Store, StoredAnswer } from "./store/types";
+import { guessKind } from "./question-kinds";
+import type { Project, Prompt, Run, Store, StoredAnswer } from "./store/types";
 
 export type Sentiment = { score: number | null; positive: number; neutral: number; negative: number };
 export type Standing = { recommended: number; mentioned: number };
@@ -32,6 +33,8 @@ export type Report = {
 	engines: EngineReport[];
 	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean; picked: number }[];
 	recommended: PickedNameView[];
+	byKind: SplitView[];
+	byWording: SplitView[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
 	trend: {
 		runId: string;
@@ -95,6 +98,31 @@ export function picksOf(answers: StoredAnswer[]): Picks {
 		share: total ? positions.length / total : null,
 		position: positions.length ? positions.reduce((sum, position) => sum + position, 0) / positions.length : null,
 	};
+}
+
+const KIND_ORDER = ["best", "persona", "alternatives", "vs", "price", "howto"];
+const WORDING_ORDER = ["buyer", "category"];
+
+export function splitBy(
+	prompts: Prompt[],
+	answers: StoredAnswer[],
+	keyOf: (prompt: Prompt) => string | null,
+	order: string[],
+): SplitView[] {
+	const groups = new Map<string, SplitView>();
+	for (const prompt of prompts) {
+		const key = keyOf(prompt);
+		const mine = answers.filter((a) => a.promptId === prompt.id);
+		if (!key || mine.length === 0) continue;
+		const entry = groups.get(key) ?? { key, questions: 0, answers: 0, named: 0, read: 0, picked: 0 };
+		entry.questions += 1;
+		entry.answers += mine.length;
+		entry.named += mine.filter((a) => a.brandRank !== null).length;
+		entry.read += mine.filter((a) => a.picks !== null).length;
+		entry.picked += mine.filter((a) => a.brandPick !== null).length;
+		groups.set(key, entry);
+	}
+	return [...groups.values()].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
 
 function summarise(answers: StoredAnswer[]) {
@@ -203,6 +231,10 @@ export async function buildReport(
 		})
 		.sort((a, b) => b.mentionRate - a.mentionRate);
 
+	const asked = project ? await store.prompts.list(projectId) : [];
+	const byKind = splitBy(asked, good, (prompt) => prompt.kind ?? guessKind(prompt.text), KIND_ORDER);
+	const byWording = splitBy(asked, good, (prompt) => prompt.wording, WORDING_ORDER);
+
 	const topDomains = citedSites(good, project ? brandSites(project) : [])
 		.slice(0, 25)
 		.map(({ domain, citations, isBrand }) => ({ domain, citations, isBrand }));
@@ -245,6 +277,8 @@ export async function buildReport(
 		engines,
 		competitors,
 		recommended: recommended.slice(0, 30),
+		byKind,
+		byWording,
 		topDomains,
 		trend,
 		problems,

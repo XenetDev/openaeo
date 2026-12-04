@@ -9,7 +9,7 @@ import type {
 	RunItem,
 	Source,
 } from "@openaeo/engine";
-import type { ChatTurn } from "../api-types";
+import type { ChatTurn, QuestionKind, QuestionLabels, QuestionWording } from "../api-types";
 import type { BrandCheck } from "../brand-check";
 
 export type EntityInput = { name: string; aliases: string[]; domains: string[] };
@@ -28,6 +28,8 @@ export type Prompt = {
 	text: string;
 	active: boolean;
 	tags: string[];
+	kind: QuestionKind | null;
+	wording: QuestionWording | null;
 	createdAt: number;
 };
 export type RunStatus = "running" | "done" | "interrupted";
@@ -113,6 +115,7 @@ export interface Store {
 		add(projectId: string, texts: string[]): Awaitable<Prompt[]>;
 		setActive(id: string, active: boolean): Awaitable<void>;
 		setTags(id: string, tags: string[]): Awaitable<void>;
+		setLabels(id: string, labels: QuestionLabels): Awaitable<void>;
 		remove(id: string): Awaitable<void>;
 	};
 	runs: {

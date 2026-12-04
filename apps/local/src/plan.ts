@@ -108,6 +108,10 @@ async function runSteps(store: Store, project: Project, runId: string, found: Fo
 	const lost = (reason: LostReason) => found.lost.filter((question) => question.reason === reason);
 	const weight = (reason: LostReason): Step["severity"] => (found.reasons[0]?.reason === reason ? "high" : "medium");
 	const forQuestions = (total: number) => (total === 1 ? "For 1 question" : `For ${total} questions`);
+	const citedFor = (questions: LostQuestion[]) =>
+		unique(questions.flatMap((question) => question.pages.map((page) => page.url)))
+			.slice(0, MAX_ITEMS)
+			.map((url) => ({ label: url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), url }));
 	const reasonSteps: Record<LostReason, (questions: LostQuestion[]) => Step> = {
 		open: (questions) => ({
 			id: "questions",
@@ -142,7 +146,7 @@ async function runSteps(store: Store, project: Project, runId: string, found: Fo
 					(question) =>
 						`${ended(question.question)} Recommended instead: ${question.picked.slice(0, 4).join(", ") || "others"}.`,
 				),
-			links: sites.map((site) => link(site.domain)),
+			links: citedFor(questions).length > 0 ? citedFor(questions) : sites.map((site) => link(site.domain)),
 			ask: sites[0]
 				? `Draft a short, polite message asking the editor of ${sites[0].domain} to include ${name} where they cover our category. Keep it factual.`
 				: null,

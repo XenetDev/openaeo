@@ -1,6 +1,7 @@
 import { type AuditArea, areasOf, sameSite, toDomain } from "@openaeo/engine";
 import type { LostQuestion, LostReason } from "./api-types";
-import { nameKey } from "./picks";
+import { citedPages, closestPage } from "./cited-pages";
+import { nameKey, tallyPicks } from "./picks";
 import type { Store, StoredAnswer } from "./store/types";
 
 export type Opportunities = {
@@ -9,12 +10,14 @@ export type Opportunities = {
 	lost: LostQuestion[];
 	reasons: { reason: LostReason; questions: number }[];
 	wrongFacts: number;
+	audited: boolean;
 	sites: { domain: string; citations: number; questions: number }[];
 	fixes: { title: string; severity: string; pages: number; areas: AuditArea[] }[];
 };
 
 const SEVERITY_ORDER = ["high", "medium", "low"];
 const MAX_PICKED = 6;
+const MAX_LOST_PAGES = 3;
 
 function reasonOf(answers: StoredAnswer[]): LostReason {
 	if (answers.every((a) => (a.picks?.length ?? 0) === 0)) return "open";
@@ -22,7 +25,13 @@ function reasonOf(answers: StoredAnswer[]): LostReason {
 	return answers.some((a) => a.brandCited || a.brandSourced) ? "cited" : "running";
 }
 
-export function lostQuestions(answers: StoredAnswer[], texts: Map<string, string>): LostQuestion[] {
+type Sourced = Pick<LostQuestion, "pages" | "yours">;
+
+export function lostQuestions(
+	answers: StoredAnswer[],
+	texts: Map<string, string>,
+	sourced: (question: string, group: StoredAnswer[]) => Sourced = () => ({ pages: [], yours: null }),
+): LostQuestion[] {
 	const groups = new Map<string, StoredAnswer[]>();
 	for (const answer of answers) {
 		if (answer.picks === null) continue;
@@ -47,6 +56,7 @@ export function lostQuestions(answers: StoredAnswer[], texts: Map<string, string
 				.slice(0, MAX_PICKED)
 				.map((entry) => entry.name),
 			why: group.find((a) => a.pickReason)?.pickReason ?? null,
+			...sourced(question, group),
 		});
 	}
 	return lost;
@@ -66,11 +76,15 @@ export async function buildOpportunities(store: Store, projectId: string): Promi
 	const project = await store.projects.get(projectId);
 	const run = (await store.runs.list(projectId, 10)).find((r) => r.status !== "running") ?? null;
 	const fixes = await auditFixes(store, projectId);
-	if (!project || !run) return { runId: null, missed: [], lost: [], reasons: [], wrongFacts: 0, sites: [], fixes };
+	const audit = await store.audits.latest(projectId, { ownOnly: true });
+	const audited = audit?.status === "done";
+	if (!project || !run)
+		return { runId: null, missed: [], lost: [], reasons: [], wrongFacts: 0, audited, sites: [], fixes };
 
 	const names = new Set([project.name, ...project.aliases].map((n) => n.toLowerCase()));
 	const texts = new Map((await store.prompts.list(projectId)).map((p) => [p.id, p.text]));
 	const answers = (await store.answers.listByRun(run.id)).filter((a) => a.errorCode === null);
+	const tracked = await store.competitors.list(projectId);
 
 	const missed = new Map<string, { engines: Set<string>; named: Set<string> }>();
 	for (const answer of answers) {
@@ -85,10 +99,7 @@ export async function buildOpportunities(store: Store, projectId: string): Promi
 		missed.set(question, entry);
 	}
 
-	const known = [
-		...sitesOf(project.domains),
-		...(await store.competitors.list(projectId)).flatMap((c) => sitesOf(c.domains)),
-	];
+	const known = [...sitesOf(project.domains), ...tracked.flatMap((c) => sitesOf(c.domains))];
 	const cited = new Map<string, { citations: number; questions: Set<string> }>();
 	for (const answer of answers) {
 		for (const citation of answer.citations) {
@@ -100,9 +111,26 @@ export async function buildOpportunities(store: Store, projectId: string): Promi
 		}
 	}
 
-	const reasons = reasonCounts(lostQuestions(answers, texts));
+	const owners = {
+		brand: project.domains,
+		competitors: tracked.flatMap((c) => c.domains),
+		recommended: tallyPicks(answers, project, tracked).flatMap((entry) =>
+			entry.kind === "other" && entry.domain ? [entry.domain] : [],
+		),
+	};
+	const own = audited ? (audit?.pages ?? []).filter((page) => page.status === 200).map((page) => page.url) : [];
+	const found = lostQuestions(answers, texts, (question, group) => {
+		const pages = citedPages(group, texts, owners)
+			.filter((page) => page.owner !== "yours")
+			.slice(0, MAX_LOST_PAGES);
+		return {
+			pages: pages.map(({ url, title, kind, owner, citations }) => ({ url, title, kind, owner, citations })),
+			yours: closestPage(question, pages, own),
+		};
+	});
+	const reasons = reasonCounts(found);
 	const order = reasons.map((entry) => entry.reason);
-	const lost = lostQuestions(answers, texts).sort(
+	const lost = found.sort(
 		(a, b) => order.indexOf(a.reason) - order.indexOf(b.reason) || a.question.localeCompare(b.question),
 	);
 	const wrongFacts = (await store.brandChecks.listByRun(run.id)).reduce((sum, check) => sum + check.wrong.length, 0);
@@ -112,6 +140,7 @@ export async function buildOpportunities(store: Store, projectId: string): Promi
 		lost,
 		reasons,
 		wrongFacts,
+		audited,
 		missed: [...missed.entries()]
 			.map(([question, entry]) => ({ question, engines: [...entry.engines].sort(), named: [...entry.named] }))
 			.sort((a, b) => b.engines.length - a.engines.length || a.question.localeCompare(b.question)),

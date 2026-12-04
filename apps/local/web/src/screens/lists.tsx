@@ -1,4 +1,12 @@
-import type { CompetitorIdea, EngineView, EntityView, ProjectView, ReportView } from "@api";
+import {
+	type CompetitorIdea,
+	type EngineView,
+	type EntityView,
+	PAGE_KINDS,
+	PAGE_OWNERS,
+	type ProjectView,
+	type ReportView,
+} from "@api";
 import {
 	Add01Icon,
 	ArrowLeft01Icon,
@@ -14,6 +22,7 @@ import { Button } from "@/components/ui/button-clean";
 import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
 import { DataTable } from "@/components/ui/data-table-clean";
 import { Dialog } from "@/components/ui/dialog-clean";
+import { SegmentedControl } from "@/components/ui/segmented-control-clean";
 import { Spinner } from "@/components/ui/spinner-clean";
 import { TagInput } from "@/components/ui/tag-input-clean";
 import { TextField } from "@/components/ui/text-field-clean";
@@ -30,9 +39,73 @@ export function SourcesScreen({
 	report: ReportView;
 	filter?: ReactNode;
 }) {
+	const [view, setView] = useState<"sites" | "pages">("sites");
+	const pages = report.pages ?? [];
+	const shortened = (url: string) =>
+		url
+			.replace(/^https?:\/\/(www\.)?/i, "")
+			.replace(/[#?].*$/, "")
+			.replace(/\/$/, "");
 	return (
-		<Page brand={project.name} title="Sources" actions={filter}>
-			{report.topDomains.length === 0 ? (
+		<Page
+			brand={project.name}
+			title="Sources"
+			actions={
+				<>
+					{pages.length > 0 ? (
+						<SegmentedControl
+							aria-label="Show"
+							size="sm"
+							value={view}
+							onChange={setView}
+							options={[
+								{ value: "sites", label: "Sites" },
+								{ value: "pages", label: "Pages" },
+							]}
+						/>
+					) : null}
+					{filter}
+				</>
+			}
+		>
+			{view === "pages" && pages.length > 0 ? (
+				<DataTable
+					key="pages"
+					title="Pages cited in the latest answers"
+					editable={false}
+					columns={[
+						{ key: "page", label: "Page", type: "title" },
+						{ key: "kind", label: "Type", type: "tag", width: "150px" },
+						{ key: "owner", label: "Whose", type: "tag", width: "170px" },
+						{ key: "questions", label: "Questions", type: "number", width: "110px" },
+						{ key: "citations", label: "Citations", type: "number", width: "110px" },
+						{ key: "link", label: "Open", type: "link" },
+					]}
+					rows={pages.map((page) => ({
+						id: page.url,
+						logo: <Avatar name={page.domain} size={20} shape="square" />,
+						page: page.title ?? shortened(page.url),
+						kind: PAGE_KINDS[page.kind],
+						owner: PAGE_OWNERS[page.owner],
+						questions: page.questions.length,
+						citations: page.citations,
+						link: page.url,
+					}))}
+					tagTones={{
+						Yours: "green",
+						Competitor: "pink",
+						"Recommended by AI": "violet",
+						Other: "gray",
+						"Price guide": "amber",
+						Comparison: "violet",
+						Directory: "blue",
+						Forum: "green",
+						Video: "pink",
+						"Business page": "gray",
+						Article: "gray",
+					}}
+				/>
+			) : report.topDomains.length === 0 ? (
 				<EmptyState
 					icon={News01Icon}
 					title="No sources yet"
@@ -40,6 +113,7 @@ export function SourcesScreen({
 				/>
 			) : (
 				<DataTable
+					key="sites"
 					title="Sites cited in the latest answers"
 					editable={false}
 					columns={[

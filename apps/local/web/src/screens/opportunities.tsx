@@ -3,14 +3,16 @@ import {
 	LOST_REASONS,
 	type LostReason,
 	type OpportunitiesView,
+	PAGE_KINDS,
 	type PageId,
+	type PageKind,
 	type ProjectView,
 } from "@api";
 import { ArrowRight02Icon, Target02Icon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useState } from "react";
 import { EmptyState, Icon } from "@/components/app-shell";
 import { Avatar } from "@/components/ui/avatar-clean";
-import { Badge } from "@/components/ui/badge-clean";
+import { Badge, type BadgeTone } from "@/components/ui/badge-clean";
 import { Button } from "@/components/ui/button-clean";
 import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
 import { DataTable } from "@/components/ui/data-table-clean";
@@ -24,6 +26,29 @@ type Props = {
 	found: OpportunitiesView;
 	onOpenQuestion: (text: string) => void;
 	onNavigate: (page: PageId) => void;
+};
+
+const shortened = (url: string) =>
+	url
+		.replace(/^https?:\/\/(www\.)?/i, "")
+		.replace(/[#?].*$/, "")
+		.replace(/\/$/, "");
+
+const REASON_TONES: Record<LostReason, BadgeTone> = {
+	open: "success",
+	running: "danger",
+	cited: "info",
+	named: "warning",
+};
+
+const KIND_TONES: Record<PageKind, BadgeTone> = {
+	price: "warning",
+	comparison: "purple",
+	directory: "info",
+	forum: "success",
+	video: "danger",
+	business: "neutral",
+	article: "neutral",
 };
 
 const MARKS: Record<string, ReactNode> = { high: <HighMark />, medium: <MediumMark />, low: <LowMark /> };
@@ -82,7 +107,13 @@ export function OpportunitiesScreen({ project, engines, found, onOpenQuestion, o
 						<StatCard
 							label="Website fixes"
 							value={found.fixes.length}
-							footer={found.fixes.length ? "From your latest audit" : "Run an audit to find them"}
+							footer={
+								found.fixes.length
+									? "From your latest audit"
+									: found.audited
+										? "Your latest audit found nothing to fix"
+										: "Run an audit to find them"
+							}
 						/>
 					</div>
 
@@ -98,11 +129,15 @@ export function OpportunitiesScreen({ project, engines, found, onOpenQuestion, o
 										<button
 											key={entry.reason}
 											type="button"
+											data-reason={entry.reason}
 											aria-pressed={reason === entry.reason}
 											onClick={() => setReason(reason === entry.reason ? null : entry.reason)}
 										>
 											<b>
-												{LOST_REASONS[entry.reason].label}
+												<em>
+													<i aria-hidden="true" />
+													{LOST_REASONS[entry.reason].label}
+												</em>
 												<span>{entry.questions}</span>
 											</b>
 											<small>{LOST_REASONS[entry.reason].means}</small>
@@ -117,9 +152,7 @@ export function OpportunitiesScreen({ project, engines, found, onOpenQuestion, o
 												<b>{item.question}</b>
 												<div className="oa-missed-meta">
 													<span className="oa-missed-group">
-														<Badge tone={item.reason === "open" ? "success" : "neutral"}>
-															{LOST_REASONS[item.reason].label}
-														</Badge>
+														<Badge tone={REASON_TONES[item.reason]}>{LOST_REASONS[item.reason].label}</Badge>
 													</span>
 													{item.picked.length > 0 ? (
 														<span className="oa-missed-group">
@@ -132,6 +165,31 @@ export function OpportunitiesScreen({ project, engines, found, onOpenQuestion, o
 													) : null}
 												</div>
 												{item.why ? <small className="oa-lost-why">Reason given: {item.why}</small> : null}
+												{(item.pages ?? []).length > 0 ? (
+													<ul className="oa-lost-pages">
+														{(item.pages ?? []).map((page) => (
+															<li key={page.url}>
+																<small>Cited</small>
+																<a href={page.url} target="_blank" rel="noreferrer">
+																	{page.title ?? shortened(page.url)}
+																</a>
+																<Badge tone={KIND_TONES[page.kind]}>{PAGE_KINDS[page.kind]}</Badge>
+															</li>
+														))}
+														{found.audited ? (
+															<li data-own={item.yours ? "" : undefined}>
+																<small>Yours</small>
+																{item.yours ? (
+																	<a href={item.yours} target="_blank" rel="noreferrer">
+																		{shortened(item.yours)}
+																	</a>
+																) : (
+																	<span>No page of yours matches this question</span>
+																)}
+															</li>
+														) : null}
+													</ul>
+												) : null}
 											</span>
 											<Button
 												variant="secondary"

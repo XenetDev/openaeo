@@ -42,6 +42,7 @@ test("a brand with no finished run has nothing to report", async () => {
 		lost: [],
 		reasons: [],
 		wrongFacts: 0,
+		audited: false,
 		sites: [],
 		fixes: [],
 	});

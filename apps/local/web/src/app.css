@@ -2166,3 +2166,89 @@ body,
 	font-size: 12px;
 	line-height: 18px;
 }
+
+.oa-lost-pages {
+	display: grid;
+	gap: 6px;
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+	line-height: 20px;
+}
+
+.oa-lost-pages li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.oa-lost-pages small {
+	flex: none;
+	width: 40px;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.oa-lost-pages a {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--ink);
+	text-decoration: underline;
+	text-decoration-color: var(--line);
+	text-underline-offset: 3px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.oa-lost-pages a:hover {
+	text-decoration-color: currentColor;
+}
+
+.oa-lost-pages span {
+	color: var(--muted);
+}
+
+.oa-reasons > button[data-reason="open"] {
+	--oa-reason: var(--aui-green, #5fc88a);
+}
+
+.oa-reasons > button[data-reason="running"] {
+	--oa-reason: var(--aui-red, #f04438);
+}
+
+.oa-reasons > button[data-reason="cited"] {
+	--oa-reason: var(--aui-blue, #0190fe);
+}
+
+.oa-reasons > button[data-reason="named"] {
+	--oa-reason: var(--aui-orange, #f28a2e);
+}
+
+.oa-reasons > button[aria-pressed="true"] {
+	border-color: var(--oa-reason, var(--ink));
+	background: color-mix(in srgb, var(--oa-reason, var(--ink)) 7%, transparent);
+}
+
+.oa-reasons em {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-style: normal;
+}
+
+.oa-reasons em > i {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--oa-reason, var(--muted));
+}
+
+.oa-reasons b > span {
+	color: var(--oa-reason, var(--ink));
+}
+
+.oa-lost-pages li[data-own] small {
+	color: var(--aui-green, #5fc88a);
+}

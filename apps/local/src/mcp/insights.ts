@@ -1,10 +1,17 @@
 import { z } from "zod";
-import { LOST_REASONS } from "../api-types";
+import { LOST_REASONS, PAGE_KINDS } from "../api-types";
 import { buildOpportunities } from "../opportunities";
-import { buildSources } from "../report";
+import { buildReport, buildSources } from "../report";
 import { ANSWER_NOTICE, count, isReply, type McpContext, oneLine, projectArg, say, tagArg, when } from "./shared";
 
 const MAX_NAMED = 8;
+const MAX_PAGE_QUESTIONS = 4;
+const WHOSE = {
+	yours: "the brand's own",
+	competitor: "a tracked competitor's",
+	recommended: "a business the answers recommend",
+	other: "another site",
+} as const;
 const more = (total: number, shown: number) =>
 	total > shown ? [`  …and ${total - shown} more; pass a higher limit to see them.`] : [];
 
@@ -23,7 +30,10 @@ export function registerInsightTools({ server, store, resolve, label }: McpConte
 		async ({ project, limit }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
-			const { runId, missed, lost, reasons, wrongFacts, sites, fixes } = await buildOpportunities(store, found.id);
+			const { runId, missed, lost, reasons, wrongFacts, audited, sites, fixes } = await buildOpportunities(
+				store,
+				found.id,
+			);
 			const max = limit ?? 25;
 			if (missed.length + lost.length + sites.length + fixes.length === 0)
 				return say(
@@ -51,13 +61,24 @@ export function registerInsightTools({ server, store, resolve, label }: McpConte
 					ANSWER_NOTICE,
 					...lost
 						.slice(0, max)
-						.map(
-							(item) =>
-								`> [${LOST_REASONS[item.reason].label}] ${oneLine(item.question)}${
-									item.picked.length ? ` · recommended instead: ${item.picked.map(oneLine).join(", ")}` : ""
-								}${item.why ? ` · reason given: ${oneLine(item.why)}` : ""}`,
-						),
+						.flatMap((item) => [
+							`> [${LOST_REASONS[item.reason].label}] ${oneLine(item.question)}${
+								item.picked.length ? ` · recommended instead: ${item.picked.map(oneLine).join(", ")}` : ""
+							}${item.why ? ` · reason given: ${oneLine(item.why)}` : ""}`,
+							...item.pages.map(
+								(page) =>
+									`>   cited page: ${oneLine(page.url)} (${PAGE_KINDS[page.kind]}, cited ${count(page.citations, "time")})`,
+							),
+							...(audited && item.pages.length > 0
+								? [
+										item.yours
+											? `>   ${found.name}'s closest page: ${oneLine(item.yours)}`
+											: `>   ${found.name} has no page that matches this question`,
+									]
+								: []),
+						]),
 					...(lost.length > max ? [`…and ${lost.length - max} more; pass a higher limit to see them.`] : []),
+					...(audited ? [] : ["Run run_audit to see which of the brand's own pages is closest to each question."]),
 				);
 			if (missed.length > 0)
 				lines.push(
@@ -103,17 +124,39 @@ export function registerInsightTools({ server, store, resolve, label }: McpConte
 		"list_sources",
 		{
 			description:
-				"List the websites AI engines cited in a brand's latest finished run, most cited first: how many citations each got, whether it is the brand's own site, which engines cited it and in how many questions. These are the places worth being mentioned on.",
+				"List the websites AI engines cited in a brand's latest finished run, most cited first: how many citations each got, whether it is the brand's own site, which engines cited it and in how many questions. These are the places worth being mentioned on. Pass by: \"page\" for the exact pages instead, each with its type (directory, price guide, comparison, forum, video, business page or article) and the questions it was cited for.",
 			inputSchema: {
 				...projectArg,
 				tag: tagArg.optional().describe("Only count answers to questions with this tag."),
-				limit: z.number().int().min(1).max(100).optional().describe("Maximum sites to return. Default 25."),
+				by: z
+					.enum(["site", "page"])
+					.optional()
+					.describe(
+						'"site" (default) lists cited websites. "page" lists the exact pages cited, each with its type, whose it is and the questions it was cited for.',
+					),
+				limit: z.number().int().min(1).max(100).optional().describe("Maximum sites or pages to return. Default 25."),
 			},
 			annotations: { readOnlyHint: true },
 		},
-		async ({ project, tag, limit }) => {
+		async ({ project, tag, by, limit }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
+			if (by === "page") {
+				const report = await buildReport(store, found.id, { tag, trendRuns: 1 });
+				if (report.pages.length === 0)
+					return say(`No cited pages yet for ${found.name}. Use run_prompts to start a run.`);
+				const shown = report.pages.slice(0, limit ?? 25);
+				return say(
+					[
+						`Pages cited in the latest finished run for ${found.name}, the ones cited for the most questions first (showing ${shown.length}).`,
+						ANSWER_NOTICE,
+						...shown.flatMap((page) => [
+							`> ${oneLine(page.url)}: ${PAGE_KINDS[page.kind]} · ${WHOSE[page.owner]} · ${count(page.citations, "citation")} · cited by ${page.engines.map(label).join(", ")}`,
+							...page.questions.slice(0, MAX_PAGE_QUESTIONS).map((question) => `>   for: ${oneLine(question)}`),
+						]),
+					].join("\n"),
+				);
+			}
 			const { run, sites } = await buildSources(store, found.id, { tag });
 			if (!run) return say(`No sources yet for ${found.name}: there is no run. Use run_prompts to start one.`);
 			if (sites.length === 0)

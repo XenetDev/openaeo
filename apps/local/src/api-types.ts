@@ -147,6 +147,7 @@ export type ReportView = {
 	recommended: PickedNameView[];
 	byKind: SplitView[];
 	byWording: SplitView[];
+	pages: CitedPageView[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
 	trend: {
 		runId: string;
@@ -252,12 +253,45 @@ export const LOST_REASONS: Record<LostReason, { label: string; means: string; fi
 	},
 };
 
+export type PageKind = "directory" | "price" | "comparison" | "forum" | "video" | "business" | "article";
+export type PageOwner = "yours" | "competitor" | "recommended" | "other";
+
+export const PAGE_KINDS: Record<PageKind, string> = {
+	directory: "Directory",
+	price: "Price guide",
+	comparison: "Comparison",
+	forum: "Forum",
+	video: "Video",
+	business: "Business page",
+	article: "Article",
+};
+
+export const PAGE_OWNERS: Record<PageOwner, string> = {
+	yours: "Yours",
+	competitor: "Competitor",
+	recommended: "Recommended by AI",
+	other: "Other",
+};
+
+export type CitedPageView = {
+	url: string;
+	domain: string;
+	title: string | null;
+	kind: PageKind;
+	owner: PageOwner;
+	citations: number;
+	engines: string[];
+	questions: string[];
+};
+
 export type LostQuestion = {
 	question: string;
 	reason: LostReason;
 	engines: string[];
 	picked: string[];
 	why: string | null;
+	pages: Pick<CitedPageView, "url" | "title" | "kind" | "owner" | "citations">[];
+	yours: string | null;
 };
 
 export type OpportunitiesView = {
@@ -266,6 +300,7 @@ export type OpportunitiesView = {
 	lost: LostQuestion[];
 	reasons: { reason: LostReason; questions: number }[];
 	wrongFacts: number;
+	audited: boolean;
 	sites: { domain: string; citations: number; questions: number }[];
 	fixes: { title: string; severity: string; pages: number; areas?: AuditAreaId[] }[];
 };

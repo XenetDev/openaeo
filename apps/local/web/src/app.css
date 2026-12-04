@@ -1534,6 +1534,51 @@ body,
 	list-style: disc;
 }
 
+.oa-wrong {
+	display: grid;
+	gap: 10px;
+	margin-bottom: 16px;
+	padding-bottom: 16px;
+	border-bottom: 1px solid var(--line);
+}
+
+.oa-wrong > small {
+	font-family: var(--aui-font-mono);
+	font-size: 10.5px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.oa-wrong ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 10px;
+}
+
+.oa-wrong li {
+	display: grid;
+	align-content: start;
+	gap: 6px;
+	padding: 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	font-size: 13px;
+	line-height: 20px;
+}
+
+.oa-wrong li p b {
+	font-weight: 500;
+	color: var(--muted);
+}
+
+.oa-wrong li a {
+	color: var(--muted);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	overflow-wrap: anywhere;
+}
+
 .ui-buttonc.ui-buttonc[data-size] {
 	--h: 32px;
 	--px: 12px;

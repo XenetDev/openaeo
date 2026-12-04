@@ -20,13 +20,54 @@ function SiteUsed({ used }: { used: boolean }) {
 	return <Badge tone={used ? "success" : "warning"}>{used ? "Your site was used" : "Your site was not used"}</Badge>;
 }
 
+const host = (url: string) => {
+	try {
+		const parsed = new URL(url);
+		return `${parsed.hostname.replace(/^www\./, "")}${parsed.pathname === "/" ? "" : parsed.pathname}`;
+	} catch {
+		return url;
+	}
+};
+
+function WrongFacts({ answers, engines, all }: { answers: BrandCheckView[]; engines: EngineView[]; all: boolean }) {
+	const facts = answers.flatMap((answer) => answer.wrong.map((fact) => ({ ...fact, engine: answer.engine })));
+	if (facts.length === 0) return null;
+	const shown = all ? facts : facts.slice(0, COMPACT);
+	return (
+		<section className="oa-wrong" aria-label="Facts AI gets wrong">
+			<small>{count(facts.length, "fact", "facts")} AI gets wrong</small>
+			<ul>
+				{shown.map((fact) => (
+					<li key={`${fact.engine}:${fact.claim}`}>
+						<span className="oa-inline">
+							<EngineLogo engine={fact.engine} label={engineLabel(engines, fact.engine)} size={14} />
+							<b>{engineLabel(engines, fact.engine)} said</b>
+						</span>
+						<p>{fact.claim}</p>
+						<p>
+							<b>Your site says</b> {fact.site}
+						</p>
+						{fact.source ? (
+							<a href={fact.source} target="_blank" rel="noreferrer">
+								Likely from {host(fact.source)}
+							</a>
+						) : null}
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
 export function BrandChecks({
 	brand,
 	checks,
+	answers = [],
 	engines,
 }: {
 	brand: string;
 	checks: BrandCheckView[];
+	answers?: BrandCheckView[];
 	engines: EngineView[];
 }) {
 	const [open, setOpen] = useState(false);
@@ -37,7 +78,7 @@ export function BrandChecks({
 		<Card>
 			<CardHeader
 				title={`What AI says when asked about ${brand}`}
-				description="Each engine was asked what your company is and does. This is separate from your tracked questions."
+				description="Each engine was asked what your company is, what it costs and who it suits. This is separate from your tracked questions."
 				action={
 					<Button
 						size="sm"
@@ -51,6 +92,7 @@ export function BrandChecks({
 				}
 			/>
 			<CardContent>
+				<WrongFacts answers={answers} engines={engines} all={open} />
 				<div
 					id={id}
 					className="oa-brand"

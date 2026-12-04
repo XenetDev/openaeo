@@ -28,6 +28,7 @@ export type RunServiceDeps = {
 	retryWaitMs?: number;
 	sentiment?: boolean;
 	brandCheck?: boolean;
+	readSite?: (domain: string) => Awaitable<string | null>;
 	log?: Log;
 };
 
@@ -85,7 +86,17 @@ export function createRunService(deps: RunServiceDeps) {
 				for (const [id, judgement] of judgements) await store.answers.setJudgement(id, judgement);
 			}
 			if (deps.brandCheck && judge && !controller.signal.aborted) {
-				const checks = await runBrandCheck({ providers, judge, project, signal: controller.signal, log });
+				const home = project.domains[0];
+				const site = home && deps.readSite ? await Promise.resolve(deps.readSite(home)).catch(() => null) : null;
+				const checks = await runBrandCheck({
+					providers,
+					judge,
+					project,
+					rival: competitors[0]?.name ?? null,
+					site,
+					signal: controller.signal,
+					log,
+				});
 				if (!controller.signal.aborted) await store.brandChecks.save(runId, projectId, checks);
 			}
 		} catch (error) {

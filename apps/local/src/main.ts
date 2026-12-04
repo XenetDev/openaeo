@@ -6,7 +6,7 @@ import { diskAssets, embeddedAssets } from "./assets";
 import { createAuditService } from "./audits";
 import { auditOnce, HELP, parseArgs, runOnce } from "./cli";
 import { suggestCompetitors } from "./competitor-ideas";
-import { createSiteDescriber } from "./describe-site";
+import { createSiteDescriber, createSiteReader } from "./describe-site";
 import { embedded } from "./embedded";
 import { buildAssistants, buildProviders, detectEngines } from "./engines";
 import { createInstallPing } from "./install-ping";
@@ -52,6 +52,7 @@ const runs = createRunService({
 	judge: firstProvider,
 	sentiment: true,
 	brandCheck: true,
+	readSite: createSiteReader(get),
 });
 
 const release = () => {

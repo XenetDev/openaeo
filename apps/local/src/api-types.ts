@@ -47,8 +47,15 @@ export type MetricsView = {
 };
 export type SourceView = { url: string; domain: string; title?: string };
 
+export type BrandQuestionKind = "what" | "price" | "compare" | "fit";
+
+export type WrongFact = { claim: string; site: string; source: string | null };
+
 export type BrandCheckView = {
 	engine: string;
+	kind: BrandQuestionKind;
+	question: string;
+	wrong: WrongFact[];
 	knows: "yes" | "partly" | "no" | null;
 	summary: string | null;
 	confusedWith: string[];
@@ -100,6 +107,7 @@ export type ReportView = {
 	}[];
 	problems: { engine: string; message: string; count: number }[];
 	brand: BrandCheckView[];
+	brandAnswers: BrandCheckView[];
 };
 
 export type AnswerView = {

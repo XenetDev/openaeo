@@ -57,6 +57,32 @@ async function runSteps(store: Store, project: Project, runId: string, found: Fo
 			page: null,
 		});
 
+	const wrong = report.brandAnswers.flatMap((check) => check.wrong);
+	if (wrong.length > 0) {
+		const stated = unique(wrong.map((fact) => `AI said: ${fact.claim} Your site says: ${fact.site}`)).slice(
+			0,
+			MAX_ITEMS,
+		);
+		steps.push({
+			id: "wrong",
+			severity: "high",
+			title: "Correct the facts AI gets wrong about you",
+			why: `Asked about ${name} by name, the engines stated facts that disagree with your own website. A buyer who is told the wrong price or the wrong place may never get in touch.`,
+			how: [
+				"Open each page listed below. It is where an engine most likely took the wrong fact from.",
+				"If the page is yours, correct it. If it belongs to someone else, ask them to update it, or claim the profile and fix it yourself.",
+				"State the right fact in plain text on your own site, on the page a buyer would look for it.",
+				"Run again in a few days and check the fact now comes back right.",
+			],
+			evidence: stated,
+			links: unique(wrong.map((fact) => fact.source).filter((source): source is string => source !== null))
+				.slice(0, MAX_ITEMS)
+				.map((url) => ({ label: url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), url })),
+			ask: `AI engines said these things about ${name} that disagree with our website: ${stated.join("; ")}. For each one, tell me where the wrong fact comes from and exactly what to change.`,
+			page: null,
+		});
+	}
+
 	const concerns = unique(checks.flatMap((check) => check.concerns));
 	if (concerns.length > 0)
 		steps.push({

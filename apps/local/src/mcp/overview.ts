@@ -15,6 +15,7 @@ import {
 
 const TREND_RUNS = 8;
 const BRAND_ANSWER = 6000;
+const ASKED = { what: "what it is", price: "what it costs", compare: "how it compares", fit: "who it suits" } as const;
 const KNOWS = {
 	yes: "knows the brand",
 	partly: "unsure about the brand",
@@ -119,7 +120,7 @@ export function registerOverviewTools({ server, store, resolve, label }: McpCont
 		"get_brand_answers",
 		{
 			description:
-				"Read in full what each AI engine said when asked what a brand is and does, from the latest finished run, with the sites each one drew on. Use it to check the facts AI states about the brand (prices, plans, features, people, places, dates) against the brand's own website. get_report has the short version.",
+				"Read in full what each AI engine said when asked about a brand by name (what it is, what it costs, how it compares with its top competitor and who it suits), from the latest finished run, with the sites each one drew on and every fact that disagrees with the brand's own website. Use it to check the facts AI states about the brand (prices, plans, features, people, places, dates) against the brand's own website. get_report has the short version.",
 			inputSchema: { ...projectArg },
 			annotations: { readOnlyHint: true },
 		},
@@ -132,18 +133,28 @@ export function registerOverviewTools({ server, store, resolve, label }: McpCont
 				return say(
 					`No engine has been asked about ${found.name} directly yet. Use run_prompts to start a run; each run asks every engine what the brand is and does.`,
 				);
+			const engines = new Set(checks.map((check) => check.engine)).size;
+			const wrong = checks.flatMap((check) =>
+				check.wrong.map(
+					(fact) =>
+						`- [${label(check.engine)}] says: ${oneLine(fact.claim)} The website says: ${oneLine(fact.site)}${fact.source ? ` (from ${fact.source})` : ""}`,
+				),
+			);
 			const blocks = checks.map((check) =>
 				[
-					`[${label(check.engine)}] ${KNOWS[check.knows ?? "unclear"]} · own site ${check.ownSiteUsed ? "used" : "not used"}`,
+					`[${label(check.engine)}] ${ASKED[check.kind]} · ${KNOWS[check.knows ?? "unclear"]} · own site ${check.ownSiteUsed ? "used" : "not used"}`,
 					`> sources: ${oneLine(check.sources.slice(0, 12).join(", ")) || "none, it answered from its own memory"}`,
 					quoted(check.text, BRAND_ANSWER),
 				].join("\n"),
 			);
 			return say(
 				[
-					`What ${checks.length === 1 ? "1 engine" : `${checks.length} engines`} said when asked what ${found.name} is and does.`,
+					`What ${engines === 1 ? "1 engine" : `${engines} engines`} said when asked about ${found.name} by name: what it is, what it costs, how it compares and who it suits.`,
 					ANSWER_NOTICE,
 					"",
+					...(wrong.length > 0
+						? ["Facts that disagree with the brand's own website, and the page each came from:", ...wrong, ""]
+						: []),
 					blocks.join("\n\n"),
 				].join("\n"),
 			);

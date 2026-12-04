@@ -238,8 +238,9 @@ test("get_brand_answers gives each engine's whole answer about the brand, quoted
 	expect((await call("get_brand_answers")).text).toContain("No engine has been asked about Pipedrive directly yet");
 	await finishRun();
 	const out = await call("get_brand_answers");
-	expect(out.text).toContain("What 1 engine said when asked what Pipedrive is and does.");
-	expect(out.text).toContain("[Claude] unsure about the brand · own site used");
+	expect(out.text).toContain("What 1 engine said when asked about Pipedrive by name");
+	expect(out.text).toContain("[Claude] what it is · unsure about the brand · own site used");
+	expect(out.text).toContain("[Claude] what it costs");
 	expect(out.text).toContain("> sources: pipedrive.com");
 	expect(out.text).toContain("> Pipedrive is a CRM, as far as I can tell.");
 	expect(out.text.indexOf(NOTICE)).toBeLessThan(out.text.indexOf("[Claude]"));

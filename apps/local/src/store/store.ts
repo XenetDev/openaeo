@@ -79,6 +79,9 @@ type BrandCheckRow = {
 	concerns: string;
 	sources: string;
 	own_site_used: number;
+	kind: BrandCheck["kind"];
+	question: string;
+	wrong: string;
 };
 type PromptRow = { id: string; project_id: string; text: string; active: number; tags: string; created_at: number };
 type RunRow = {
@@ -563,7 +566,7 @@ export function createStore(db: Database) {
 	const brandChecks = {
 		save(runId: string, projectId: string, checks: BrandCheck[]): void {
 			const insert = db.query(
-				"INSERT INTO brand_check (id, run_id, project_id, engine, text, knows, summary, confused_with, concerns, sources, own_site_used, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+				"INSERT INTO brand_check (id, run_id, project_id, engine, text, knows, summary, confused_with, concerns, sources, own_site_used, created_at, kind, question, wrong) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			);
 			db.transaction(() => {
 				for (const check of checks)
@@ -580,6 +583,9 @@ export function createStore(db: Database) {
 						JSON.stringify(check.sources),
 						check.ownSiteUsed ? 1 : 0,
 						Date.now(),
+						check.kind,
+						check.question,
+						JSON.stringify(check.wrong),
 					);
 			})();
 		},
@@ -594,6 +600,9 @@ export function createStore(db: Database) {
 					summary: row.summary,
 					confusedWith: JSON.parse(row.confused_with) as string[],
 					concerns: JSON.parse(row.concerns) as string[],
+					kind: row.kind,
+					question: row.question,
+					wrong: JSON.parse(row.wrong) as BrandCheck["wrong"],
 					sources: JSON.parse(row.sources) as string[],
 					ownSiteUsed: row.own_site_used === 1,
 				})),

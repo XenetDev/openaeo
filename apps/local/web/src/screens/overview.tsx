@@ -416,7 +416,9 @@ export function OverviewScreen({
 				</Card>
 			) : null}
 
-			{report.brand.length > 0 ? <BrandChecks brand={project.name} checks={report.brand} engines={engines} /> : null}
+			{report.brand.length > 0 ? (
+				<BrandChecks brand={project.name} checks={report.brand} answers={report.brandAnswers} engines={engines} />
+			) : null}
 
 			<div className="ui-as-rev__row ui-as-rev__row--3">
 				<Card>

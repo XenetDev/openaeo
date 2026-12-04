@@ -75,3 +75,48 @@ test("the answer tools say how many times a question was asked and how often the
 	expect(list.text.match(/asked 3 times/g)?.length).toBe(3);
 	expect(list.text).toContain("this is answer 2, Pipedrive named in 2 of 3");
 });
+
+test("a sparing engine answers each question once and is left out of the brand check", async () => {
+	const store = freshStore();
+	const project = seed(store, ["best crm?", "how much does a crm cost?"]);
+	const analysis = (prompt: string) =>
+		prompt.startsWith("You are checking what AI assistants know")
+			? JSON.stringify([{ n: 1, knows: "yes", summary: "A CRM.", confusedWith: [], concerns: [], wrong: [] }])
+			: null;
+	const claude = fakeProvider("claude-cli", (prompt) => analysis(prompt) ?? "Pipedrive.");
+	const grok = fakeProvider("xai", () => "HubSpot.");
+	const runs = createRunService({
+		store,
+		providers: () => [claude.provider, grok.provider],
+		judge: () => claude.provider,
+		brandCheck: true,
+		repeat: () => 3,
+		sparing: ["xai"],
+	});
+	const started = await runs.start(project.id);
+	expect(started.total).toBe(6);
+	const run = await runs.wait(started.id);
+	expect(run).toMatchObject({ status: "done", completed: 6 });
+	expect(grok.calls.length).toBe(2);
+	expect(grok.calls.filter((prompt) => prompt.includes("cost")).length).toBe(1);
+	expect(claude.calls.filter((prompt) => prompt === "how much does a crm cost?").length).toBe(3);
+	expect(new Set(store.brandChecks.listByRun(run.id).map((check) => check.engine))).toEqual(new Set(["claude-cli"]));
+});
+
+test("when every engine is sparing the brand check still runs", async () => {
+	const store = freshStore();
+	const project = seed(store, ["best crm?"]);
+	const grok = fakeProvider("xai", (prompt) =>
+		prompt.startsWith("You are checking what AI assistants know")
+			? JSON.stringify([{ n: 1, knows: "yes", summary: "A CRM.", confusedWith: [], concerns: [], wrong: [] }])
+			: "Pipedrive.",
+	);
+	const runs = createRunService({
+		store,
+		providers: () => [grok.provider],
+		brandCheck: true,
+		sparing: ["xai"],
+	});
+	const run = await runs.wait((await runs.start(project.id)).id);
+	expect(store.brandChecks.listByRun(run.id).length).toBeGreaterThan(0);
+});

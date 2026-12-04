@@ -33,6 +33,7 @@ export type RunServiceDeps = {
 	picks?: boolean;
 	labels?: boolean;
 	repeat?: () => Awaitable<number>;
+	sparing?: string[];
 	readSite?: (domain: string) => Awaitable<string | null>;
 	log?: Log;
 };
@@ -42,6 +43,7 @@ export function createRunService(deps: RunServiceDeps) {
 	const log = deps.log ?? logError;
 	const active = new Map<string, { controller: AbortController; done: Promise<Run> }>();
 	const serial = createSerial();
+	const sparing = new Set(deps.sparing ?? []);
 
 	async function execute(
 		created: Run,
@@ -60,8 +62,12 @@ export function createRunService(deps: RunServiceDeps) {
 			const prompts = (await store.prompts.list(projectId)).filter((p) => p.active);
 			const place = placeOf(project);
 			const idByText = new Map(prompts.map((p) => [p.text, p.id]));
+			const asks = prompts.flatMap((p) =>
+				Array.from({ length: timesAsked(p, repeat) }, (_, copy) => ({ text: p.text, extra: copy > 0 })),
+			);
 			const items = runEngine({
-				prompts: prompts.flatMap((p) => Array.from({ length: timesAsked(p, repeat) }, () => p.text)),
+				prompts: asks.map((ask) => ask.text),
+				skip: (index, provider) => Boolean(asks[index]?.extra) && sparing.has(provider.id),
 				phrase: (text) => withLocation(text, place),
 				providers,
 				concurrency: typeof deps.concurrency === "function" ? deps.concurrency(created.total) : deps.concurrency,
@@ -115,8 +121,9 @@ export function createRunService(deps: RunServiceDeps) {
 				if (!deps.brandCheck || !judge || controller.signal.aborted) return;
 				const home = project.domains[0];
 				const site = home && deps.readSite ? await Promise.resolve(deps.readSite(home)).catch(() => null) : null;
+				const unsparing = providers.filter((provider) => !sparing.has(provider.id));
 				const checks = await runBrandCheck({
-					providers,
+					providers: unsparing.length > 0 ? unsparing : providers,
 					judge,
 					project,
 					rival: competitors[0]?.name ?? null,
@@ -172,7 +179,9 @@ export function createRunService(deps: RunServiceDeps) {
 		}
 		const repeat = deps.repeat ? await deps.repeat() : 1;
 		const asked = prompts.reduce((sum, prompt) => sum + timesAsked(prompt, repeat), 0);
-		const created = await store.runs.create(projectId, asked * providers.length);
+		const unsparing = providers.filter((provider) => !sparing.has(provider.id)).length;
+		const total = prompts.length * providers.length + (asked - prompts.length) * unsparing;
+		const created = await store.runs.create(projectId, total);
 		const controller = new AbortController();
 		active.set(created.id, { controller, done: execute(created, providers, controller, repeat) });
 		return created;

@@ -21,7 +21,12 @@ export function promptRoutes({ store }: ApiDeps): Route[] {
 		route("POST", "/api/projects/:id/prompts", async ({ request, params }) => {
 			const id = params.id as string;
 			await requireProject(store, id);
-			await store.prompts.add(id, (await read(request, AddPromptsSchema)).texts);
+			const input = await read(request, AddPromptsSchema);
+			const labels = new Map((input.labels ?? []).map((label) => [label.text.trim().toLowerCase(), label]));
+			for (const added of await store.prompts.add(id, input.texts)) {
+				const label = labels.get(added.text.toLowerCase());
+				if (label) await store.prompts.setLabels(added.id, { kind: label.kind, wording: label.wording });
+			}
 			return json<{ prompts: PromptView[] }>({ prompts: await store.prompts.list(id) }, 201);
 		}),
 		route("GET", "/api/projects/:id/prompt-stats", async ({ params }) => {

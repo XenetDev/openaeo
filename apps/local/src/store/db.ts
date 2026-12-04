@@ -138,6 +138,8 @@ const MIGRATIONS = [
 	"ALTER TABLE answer ADD COLUMN picks TEXT;",
 	"ALTER TABLE answer ADD COLUMN brand_pick INTEGER;",
 	"ALTER TABLE answer ADD COLUMN pick_reason TEXT;",
+	"ALTER TABLE prompt ADD COLUMN kind TEXT;",
+	"ALTER TABLE prompt ADD COLUMN wording TEXT;",
 ];
 
 export function openDb(path: string): Database {

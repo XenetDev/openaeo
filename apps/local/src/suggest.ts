@@ -1,6 +1,9 @@
 import type { Provider } from "@openaeo/engine";
+import type { QuestionIdea } from "./api-types";
+import { readArray } from "./brand-check";
 import { placeOf } from "./location";
 import { type Log, logError } from "./log";
+import { guessKind, KIND_GUIDE, toKind, toWording, WORDING_GUIDE } from "./question-kinds";
 import type { Project, Store } from "./store/types";
 
 export type SuggestContext = {
@@ -64,6 +67,32 @@ export function parsePromptList(text: string): string[] {
 	return clean(lines);
 }
 
+export function parseIdeas(text: string): QuestionIdea[] {
+	const labels = new Map<string, QuestionIdea>();
+	for (const entry of readArray(text) ?? []) {
+		if (!entry || typeof entry !== "object") continue;
+		const item = entry as Record<string, unknown>;
+		const [question] = clean([item.question ?? item.text]);
+		if (question)
+			labels.set(question.toLowerCase(), {
+				text: question,
+				kind: toKind(item.type ?? item.kind) ?? guessKind(question),
+				wording: toWording(item.wording),
+			});
+	}
+	const listed = labels.size > 0 ? clean([...labels.values()].map((idea) => idea.text)) : parsePromptList(text);
+	return listed.map(
+		(question) => labels.get(question.toLowerCase()) ?? { text: question, kind: guessKind(question), wording: null },
+	);
+}
+
+export const QUESTION_MIX = [
+	"Cover this mix of types: 3 best, 2 persona, 2 alternatives, 1 vs, 2 price and 2 howto.",
+	...KIND_GUIDE,
+	"Write at least 5 of them in buyer words and the rest in category words:",
+	...WORDING_GUIDE,
+];
+
 export function fallbackPrompts(context: SuggestContext): string[] {
 	const { brand, competitors } = context;
 	return clean([
@@ -81,7 +110,7 @@ export async function suggestPrompts(
 	provider: Provider | null,
 	context: SuggestContext,
 	log: Log = logError,
-): Promise<{ prompts: string[]; fallback: boolean }> {
+): Promise<{ prompts: string[]; fallback: boolean; ideas: QuestionIdea[] }> {
 	if (provider) {
 		const request = [
 			`A company called "${context.brand}"${context.domains[0] ? ` (website: ${context.domains[0]})` : ""} wants to know how AI assistants talk about it.`,
@@ -105,19 +134,25 @@ export async function suggestPrompts(
 			context.existing?.length
 				? "Do not repeat a tracked question. Cover different needs, buyer types and wording, in the same market and region."
 				: "",
-			"Write 10 questions a potential buyer would ask an AI assistant when looking for this kind of product or service, before they have chosen a vendor.",
-			"Most questions should NOT name the company; they should describe the need. Include one or two that compare it with a competitor.",
-			"Reply with only a JSON array of 10 strings.",
+			"Write 12 questions a potential buyer would ask an AI assistant when looking for this kind of product or service, before they have chosen a vendor.",
+			...QUESTION_MIX,
+			"Do not name the company, except in a vs question. For alternatives, name a competitor or a well known product in this market.",
+			'Reply with only a JSON array of 12 objects, each {"question": "...", "type": "best", "wording": "buyer"}.',
 		]
 			.filter(Boolean)
 			.join("\n");
 		try {
 			const answer = await provider.ask(request, { timeoutMs: 120_000 });
-			const prompts = parsePromptList(answer.text);
-			if (prompts.length >= 1) return { prompts, fallback: false };
+			const ideas = parseIdeas(answer.text);
+			if (ideas.length >= 1) return { prompts: ideas.map((idea) => idea.text), fallback: false, ideas };
 		} catch (error) {
 			log("suggesting questions", error);
 		}
 	}
-	return { prompts: fallbackPrompts(context), fallback: true };
+	const prompts = fallbackPrompts(context);
+	return {
+		prompts,
+		fallback: true,
+		ideas: prompts.map((text) => ({ text, kind: guessKind(text), wording: null })),
+	};
 }

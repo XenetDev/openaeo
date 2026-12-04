@@ -22,6 +22,7 @@ import type {
 	ProjectView,
 	PromptStatView,
 	PromptView,
+	QuestionIdea,
 	ReportView,
 	RunDetail,
 	RunView,
@@ -133,8 +134,8 @@ export const api = {
 		call<CompetitorInsightView>("GET", `/api/projects/${id}/competitors/${encodeURIComponent(name)}/insight`),
 	saveCompetitors: (id: string, competitors: EntityView[]) =>
 		call<{ competitors: EntityView[] }>("PUT", `/api/projects/${id}/competitors`, { competitors }),
-	addPrompts: (id: string, texts: string[]) =>
-		call<{ prompts: PromptView[] }>("POST", `/api/projects/${id}/prompts`, { texts }),
+	addPrompts: (id: string, texts: string[], labels?: QuestionIdea[]) =>
+		call<{ prompts: PromptView[] }>("POST", `/api/projects/${id}/prompts`, { texts, labels }),
 	setPromptActive: (id: string, active: boolean) =>
 		call<{ prompt: PromptView }>("PATCH", `/api/prompts/${id}`, { active }),
 	setPromptTags: (id: string, tags: string[]) => call<{ prompt: PromptView }>("PATCH", `/api/prompts/${id}`, { tags }),

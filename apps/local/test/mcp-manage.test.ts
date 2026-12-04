@@ -181,15 +181,15 @@ test("list_questions shows state, tags and the latest mention rate", async () =>
 	store.prompts.setTags(first?.id ?? "", ["pricing"]);
 	const before = await call("list_questions");
 	expect(before.text).toContain("2 questions");
-	expect(before.text).toMatch(/\[active\] best crm\? · tags: pricing/);
+	expect(before.text).toMatch(/\[active\] best crm\? · Best · tags: pricing/);
 	expect(before.text).toContain(first?.id ?? "missing");
 	expect(before.text).not.toContain("%");
 
 	await finishRun();
 	store.prompts.setActive(second?.id ?? "", false);
 	const after = await call("list_questions");
-	expect(after.text).toMatch(/\[active\] best crm\? · tags: pricing · mentioned in 100% of answers/);
-	expect(after.text).toMatch(/\[paused\] cheapest crm\? · mentioned in 100% of answers/);
+	expect(after.text).toMatch(/\[active\] best crm\? · Best · tags: pricing · mentioned in 100% of answers/);
+	expect(after.text).toMatch(/\[paused\] cheapest crm\? · Price · mentioned in 100% of answers/);
 });
 
 test("add_questions adds new questions and skips the ones already tracked", async () => {
@@ -342,9 +342,14 @@ test("suggest_questions returns ideas as quoted data and saves nothing", async (
 	expect(store.prompts.list(project.id).length).toBe(2);
 });
 
-test("suggest_questions says when the ideas are generic or the engine failed", async () => {
+test("suggest_questions tells the agent what to write when no engine is ready, and says when the engine failed", async () => {
 	const generic = await setup({ suggest: async () => ({ prompts: ["Is Pipedrive worth it?"], fallback: true }) });
-	expect((await generic.call("suggest_questions")).text).toMatch(/no AI engine was ready/i);
+	const recipe = (await generic.call("suggest_questions")).text;
+	expect(recipe).toMatch(/no AI engine is ready/i);
+	expect(recipe).not.toContain("Is Pipedrive worth it?");
+	expect(recipe).toContain("3 best, 2 persona, 2 alternatives, 1 vs, 2 price and 2 howto");
+	expect(recipe).toContain("buyer words");
+	expect(recipe).toContain("add_questions");
 	const broken = await setup({
 		suggest: async () => {
 			throw new Error("boom");

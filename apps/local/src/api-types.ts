@@ -28,7 +28,32 @@ export type EngineView = {
 export type EntityView = { name: string; aliases: string[]; domains: string[] };
 export type ProjectInput = EntityView & { location?: string; country?: string; otherMeanings?: string[] };
 export type ProjectView = EntityView & { id: string; location: string; country: string; otherMeanings: string[] };
-export type PromptView = { id: string; text: string; active: boolean; tags: string[] };
+export type QuestionKind = "best" | "persona" | "alternatives" | "vs" | "price" | "howto";
+export type QuestionWording = "category" | "buyer";
+export type QuestionLabels = { kind: QuestionKind | null; wording: QuestionWording | null };
+
+export const QUESTION_KINDS: Record<QuestionKind, { label: string; means: string }> = {
+	best: { label: "Best", means: "Asks which is best, or who to use." },
+	persona: { label: "Persona", means: "The asker describes who they are and what they need." },
+	alternatives: { label: "Alternatives", means: "Asks for alternatives to a named product." },
+	vs: { label: "Versus", means: "Compares named options." },
+	price: { label: "Price", means: "Asks what it costs." },
+	howto: { label: "How to", means: "Asks how to do or choose something." },
+};
+
+export const QUESTION_WORDINGS: Record<QuestionWording, { label: string; means: string }> = {
+	category: { label: "Category words", means: "Uses the trade's own name for what you sell." },
+	buyer: { label: "Buyer words", means: "Describes the problem without the trade's terms." },
+};
+
+export type PromptView = {
+	id: string;
+	text: string;
+	active: boolean;
+	tags: string[];
+	kind: QuestionKind | null;
+	wording: QuestionWording | null;
+};
 export type RunView = {
 	id: string;
 	status: "running" | "done" | "interrupted";
@@ -120,6 +145,8 @@ export type ReportView = {
 	}[];
 	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean; picked: number }[];
 	recommended: PickedNameView[];
+	byKind: SplitView[];
+	byWording: SplitView[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
 	trend: {
 		runId: string;
@@ -163,7 +190,17 @@ export type AnswerView = {
 
 export type NewProject = ProjectInput & { competitors: EntityView[]; prompts: string[] };
 
-export type Suggestions = { prompts: string[]; fallback: boolean };
+export type QuestionIdea = QuestionLabels & { text: string };
+export type Suggestions = { prompts: string[]; fallback: boolean; ideas?: QuestionIdea[] };
+
+export type SplitView = {
+	key: string;
+	questions: number;
+	answers: number;
+	named: number;
+	read: number;
+	picked: number;
+};
 
 export type AuditAreaId = "ai" | "search";
 export type AuditView = {

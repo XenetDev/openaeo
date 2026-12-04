@@ -1,7 +1,15 @@
 import { z } from "zod";
+import {
+	QUESTION_KINDS,
+	QUESTION_WORDINGS,
+	type QuestionIdea,
+	type QuestionKind,
+	type QuestionWording,
+} from "../api-types";
+import { guessKind } from "../question-kinds";
 import { promptStats } from "../report";
 import { PromptTagsSchema, PromptTextSchema } from "../server/schemas";
-import { projectSuggestContext, type SuggestContext } from "../suggest";
+import { projectSuggestContext, QUESTION_MIX, type SuggestContext } from "../suggest";
 import { cleanTags } from "../tags";
 import {
 	ANSWER_NOTICE,
@@ -22,11 +30,16 @@ import {
 
 export type QuestionDeps = {
 	limits?: McpLimits;
-	suggest?: (context: SuggestContext) => Promise<{ prompts: string[]; fallback: boolean }>;
+	suggest?: (context: SuggestContext) => Promise<{ prompts: string[]; fallback: boolean; ideas?: QuestionIdea[] }>;
 	describeSite?: (domain: string) => Promise<string | null>;
 };
 
 const whichQuestion = questionArg.describe("The question's exact text, or its id from list_questions.");
+
+const labelOf = (kind: QuestionKind | null, wording: QuestionWording | null): string =>
+	[kind ? QUESTION_KINDS[kind].label : "", wording ? QUESTION_WORDINGS[wording].label.toLowerCase() : ""]
+		.filter(Boolean)
+		.join(", ");
 
 export function registerQuestionTools({ server, store, resolve }: McpContext, deps: QuestionDeps = {}): void {
 	const { limits = {}, suggest, describeSite } = deps;
@@ -51,6 +64,7 @@ export function registerQuestionTools({ server, store, resolve }: McpContext, de
 				const rate = latest.get(prompt.id) ?? null;
 				const parts = [
 					`[${prompt.active ? "active" : "paused"}] ${oneLine(prompt.text)}`,
+					labelOf(prompt.kind ?? guessKind(prompt.text), prompt.wording),
 					prompt.tags.length > 0 ? `tags: ${prompt.tags.map(oneLine).join(", ")}` : "",
 					rate === null ? "" : `mentioned in ${percent(rate)} of answers`,
 				];
@@ -202,28 +216,40 @@ export function registerQuestionTools({ server, store, resolve }: McpContext, de
 				const site = found.domains[0];
 				const about = site && describeSite ? await describeSite(site).catch(() => null) : null;
 				const context = await projectSuggestContext(store, found, about);
-				let ideas: { prompts: string[]; fallback: boolean };
+				let ideas: { prompts: string[]; fallback: boolean; ideas?: QuestionIdea[] };
 				try {
 					ideas = await suggest(context);
 				} catch {
 					return fail("The AI engine could not suggest questions. Try again, or add questions with add_questions.");
 				}
+				if (ideas.fallback)
+					return say(
+						[
+							`No AI engine is ready, so no questions could be written for ${found.name}. Write them yourself and call add_questions.`,
+							"Read the brand's website first, then write about 12 questions a buyer would ask an AI assistant before choosing a vendor.",
+							...QUESTION_MIX,
+							"Do not name the brand, except in a vs question. Questions that only ask about the brand by name measure nothing.",
+							"Show them to the user before adding. Each tracked question adds to what a run costs.",
+						].join("\n"),
+					);
 				const known = new Set((context.existing ?? []).map(sameText));
+				const labels = new Map((ideas.ideas ?? []).map((idea) => [sameText(idea.text), idea]));
 				const fresh = ideas.prompts.filter((text) => text.trim() && !known.has(sameText(text)));
 				if (fresh.length === 0)
 					return say(
-						`Nothing new came back for ${found.name}: every idea is already tracked, or no AI engine is ready. Add questions with add_questions.`,
+						`Nothing new came back for ${found.name}: every idea is already tracked. Add questions with add_questions.`,
 					);
 				return say(
 					[
-						`${count(fresh.length, "suggested question")} for ${found.name}. Nothing has been saved.`,
-						...(ideas.fallback
-							? ["No AI engine was ready, so these are generic starting points, not written for this brand."]
-							: []),
+						`${count(fresh.length, "suggested question")} for ${found.name}, each with its type and wording. Nothing has been saved.`,
 						"Show these to the user, and once they confirm which to track, call add_questions with those. Each tracked question adds to what a run costs.",
 						"",
 						ANSWER_NOTICE,
-						...fresh.map((text) => `> ${oneLine(text)}`),
+						...fresh.map((text) => {
+							const idea = labels.get(sameText(text));
+							const label = labelOf(idea?.kind ?? guessKind(text), idea?.wording ?? null);
+							return `> ${label ? `[${label}] ` : ""}${oneLine(text)}`;
+						}),
 					].join("\n"),
 				);
 			},

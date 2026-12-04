@@ -1,4 +1,14 @@
-import type { EngineView, PageId, PlanView, ProjectView, ReportView } from "@api";
+import {
+	type EngineView,
+	type PageId,
+	type PlanView,
+	type ProjectView,
+	QUESTION_KINDS,
+	QUESTION_WORDINGS,
+	type QuestionKind,
+	type QuestionWording,
+	type ReportView,
+} from "@api";
 import {
 	Analytics01Icon,
 	ArrowRight02Icon,
@@ -451,6 +461,48 @@ export function OverviewScreen({
 
 			{report.brand.length > 0 ? (
 				<BrandChecks brand={project.name} checks={report.brand} answers={report.brandAnswers} engines={engines} />
+			) : null}
+
+			{report.byKind.length > 1 || report.byWording.length > 1 ? (
+				<div className="oa-cols-2">
+					{[
+						{
+							title: "By question type",
+							description: "How often you are named for each kind of question",
+							rows: report.byKind.map((split) => ({
+								...split,
+								label: QUESTION_KINDS[split.key as QuestionKind]?.label ?? split.key,
+							})),
+						},
+						{
+							title: "By wording",
+							description: "Questions in the trade's words against questions in a buyer's own words",
+							rows: report.byWording.map((split) => ({
+								...split,
+								label: QUESTION_WORDINGS[split.key as QuestionWording]?.label ?? split.key,
+							})),
+						},
+					]
+						.filter((card) => card.rows.length > 1)
+						.map((card) => (
+							<Card key={card.title}>
+								<CardHeader title={card.title} description={card.description} action={more("prompts")} />
+								<CardContent>
+									<ShareList
+										items={card.rows.map((split) => ({
+											label: `${split.label} · ${split.questions} ${split.questions === 1 ? "question" : "questions"}`,
+											value: `${split.named} of ${split.answers}`,
+											share: split.answers ? (split.named / split.answers) * 100 : 0,
+											badge:
+												split.read > 0 ? (
+													<Badge tone={split.picked > 0 ? "success" : "neutral"}>Recommended in {split.picked}</Badge>
+												) : undefined,
+										}))}
+									/>
+								</CardContent>
+							</Card>
+						))}
+				</div>
 			) : null}
 
 			<div className="ui-as-rev__row ui-as-rev__row--3">

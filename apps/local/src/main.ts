@@ -53,6 +53,7 @@ const runs = createRunService({
 	sentiment: true,
 	brandCheck: true,
 	picks: true,
+	labels: true,
 	readSite: createSiteReader(get),
 });
 

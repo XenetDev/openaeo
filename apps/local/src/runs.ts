@@ -3,6 +3,7 @@ import { runBrandCheck } from "./brand-check";
 import { placeOf, userLocationOf, withLocation } from "./location";
 import { type Log, logError } from "./log";
 import { brandPick, readAnswers } from "./picks";
+import { guessKind, labelQuestions } from "./question-kinds";
 import { judgeAnswers } from "./sentiment";
 import { createSerial } from "./serial";
 import type { Awaitable, Run, Store } from "./store/types";
@@ -30,6 +31,7 @@ export type RunServiceDeps = {
 	sentiment?: boolean;
 	brandCheck?: boolean;
 	picks?: boolean;
+	labels?: boolean;
 	readSite?: (domain: string) => Awaitable<string | null>;
 	log?: Log;
 };
@@ -121,7 +123,21 @@ export function createRunService(deps: RunServiceDeps) {
 				});
 				if (!controller.signal.aborted) await store.brandChecks.save(runId, projectId, checks);
 			};
-			await Promise.all([readPicks(), checkBrand()]);
+			const labelPrompts = async () => {
+				if (!deps.labels || !judge || controller.signal.aborted) return;
+				const unlabelled = prompts.filter((p) => !p.kind || !p.wording);
+				if (unlabelled.length === 0) return;
+				const labels = await labelQuestions(judge, unlabelled, { signal: controller.signal, log });
+				for (const prompt of unlabelled) {
+					const found = labels.get(prompt.id);
+					if (found)
+						await store.prompts.setLabels(prompt.id, {
+							kind: found.kind ?? guessKind(prompt.text),
+							wording: found.wording,
+						});
+				}
+			};
+			await Promise.all([readPicks(), checkBrand(), labelPrompts()]);
 		} catch (error) {
 			if (!controller.signal.aborted) log(`run ${runId}`, error);
 			failed = true;

@@ -103,7 +103,7 @@ test("an existing database gains the sentiment column", async () => {
 		openDb(path).close();
 		const raw = new Database(path);
 		raw.exec(
-			"ALTER TABLE answer DROP COLUMN pick_reason; ALTER TABLE answer DROP COLUMN brand_pick; ALTER TABLE answer DROP COLUMN picks; ALTER TABLE audit DROP COLUMN areas; ALTER TABLE audit DROP COLUMN scores; ALTER TABLE answer DROP COLUMN recommended; DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; ALTER TABLE project DROP COLUMN location; ALTER TABLE answer DROP COLUMN sentiment; ALTER TABLE run DROP COLUMN owner_pid; DROP TABLE brand_check; ALTER TABLE prompt DROP COLUMN tags; DROP TABLE finding; DROP TABLE audit; PRAGMA user_version = 1",
+			"ALTER TABLE prompt DROP COLUMN wording; ALTER TABLE prompt DROP COLUMN kind; ALTER TABLE answer DROP COLUMN pick_reason; ALTER TABLE answer DROP COLUMN brand_pick; ALTER TABLE answer DROP COLUMN picks; ALTER TABLE audit DROP COLUMN areas; ALTER TABLE audit DROP COLUMN scores; ALTER TABLE answer DROP COLUMN recommended; DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; ALTER TABLE project DROP COLUMN location; ALTER TABLE answer DROP COLUMN sentiment; ALTER TABLE run DROP COLUMN owner_pid; DROP TABLE brand_check; ALTER TABLE prompt DROP COLUMN tags; DROP TABLE finding; DROP TABLE audit; PRAGMA user_version = 1",
 		);
 		raw.close();
 		const db = openDb(path);

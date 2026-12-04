@@ -1,15 +1,19 @@
 import type {
 	CompetitorInsightView,
+	FixView,
 	Ok,
 	OpportunitiesView,
 	PlanView,
 	Progress,
 	ReportView,
+	RunComparison,
 	RunDetail,
 	RunView,
 } from "../../api-types";
+import { compareRuns } from "../../compare";
 import { buildCompetitorInsight } from "../../competitor-insight";
 import { answersCsv, questionsCsv } from "../../export";
+import { listFixes, logFix, removeFix } from "../../fix-log";
 import { buildOpportunities } from "../../opportunities";
 import { buildPlan, setStepDone } from "../../plan";
 import { buildReport } from "../../report";
@@ -17,7 +21,7 @@ import { RunError } from "../../runs";
 import type { ApiDeps } from "../api";
 import { HttpError, json, notFound, read, requireProject } from "../http";
 import { type Route, route } from "../router";
-import { PlanStepSchema } from "../schemas";
+import { FixSchema, PlanStepSchema } from "../schemas";
 
 const STATUS: Record<string, number> = { already_running: 409, no_prompts: 400, no_engines: 400, not_found: 404 };
 
@@ -103,6 +107,34 @@ export function runRoutes({ store, runs }: ApiDeps): Route[] {
 			const insight = await buildCompetitorInsight(store, id, decodeURIComponent(params.name as string));
 			if (!insight) throw notFound("That competitor");
 			return json<CompetitorInsightView>(insight);
+		}),
+		route("GET", "/api/projects/:id/compare", async ({ request, params }) => {
+			const id = params.id as string;
+			await requireProject(store, id);
+			const query = new URL(request.url).searchParams;
+			return json<{ comparison: RunComparison | null }>({
+				comparison: await compareRuns(store, id, {
+					from: query.get("from") ?? undefined,
+					to: query.get("to") ?? undefined,
+				}),
+			});
+		}),
+		route("GET", "/api/projects/:id/fixes", async ({ params }) => {
+			const id = params.id as string;
+			await requireProject(store, id);
+			return json<{ fixes: FixView[] }>({ fixes: await listFixes(store, id) });
+		}),
+		route("POST", "/api/projects/:id/fixes", async ({ request, params }) => {
+			const id = params.id as string;
+			await requireProject(store, id);
+			await logFix(store, id, await read(request, FixSchema));
+			return json<{ fixes: FixView[] }>({ fixes: await listFixes(store, id) }, 201);
+		}),
+		route("DELETE", "/api/projects/:id/fixes/:fix", async ({ params }) => {
+			const id = params.id as string;
+			await requireProject(store, id);
+			await removeFix(store, id, decodeURIComponent(params.fix as string));
+			return json<{ fixes: FixView[] }>({ fixes: await listFixes(store, id) });
 		}),
 		route("GET", "/api/projects/:id/opportunities", async ({ params }) => {
 			const id = params.id as string;

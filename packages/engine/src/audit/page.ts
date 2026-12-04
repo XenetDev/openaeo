@@ -23,6 +23,7 @@ export type PageModel = {
 	dateModified: string | null;
 	externalLinks: number;
 	internalLinks: string[];
+	followLinks: string[];
 	canonical: string | null;
 	lang: string | null;
 	robots: string;
@@ -36,6 +37,8 @@ export type PageModel = {
 	insecure: number;
 };
 
+const NOFOLLOW = /\bnofollow\b/i;
+const NO_LINKS = /(^|[\s,])(nofollow|none)([\s,]|$)/i;
 const clean = (text: string) => text.replace(/\s+/g, " ").trim();
 const countWords = (text: string) => (clean(text) ? clean(text).split(" ").length : 0);
 
@@ -188,8 +191,10 @@ export function parsePage(url: string, html: string): PageModel {
 		}
 	}
 
+	const robots = [metas.get("robots"), metas.get("googlebot")].filter(Boolean).join(", ").toLowerCase();
 	let externalLinks = 0;
 	const internal = new Set<string>();
+	const follow = new Set<string>();
 	for (const link of body.querySelectorAll("a[href]").slice(0, 2000)) {
 		const href = link.getAttribute("href") ?? "";
 		let target: URL;
@@ -200,8 +205,10 @@ export function parsePage(url: string, html: string): PageModel {
 		}
 		if (target.protocol !== "http:" && target.protocol !== "https:") continue;
 		target.hash = "";
-		if (target.origin === origin) internal.add(target.toString());
-		else if (host && !sameSite(toDomain(target.toString()) ?? "", host)) externalLinks += 1;
+		if (target.origin === origin) {
+			internal.add(target.toString());
+			if (!NOFOLLOW.test(link.getAttribute("rel") ?? "")) follow.add(target.toString());
+		} else if (host && !sameSite(toDomain(target.toString()) ?? "", host)) externalLinks += 1;
 	}
 
 	return {
@@ -224,9 +231,10 @@ export function parsePage(url: string, html: string): PageModel {
 		dateModified,
 		externalLinks,
 		internalLinks: [...internal],
+		followLinks: NO_LINKS.test(robots) ? [] : [...follow],
 		canonical,
 		lang: (root.querySelector("html")?.getAttribute("lang") ?? "").trim() || null,
-		robots: [metas.get("robots"), metas.get("googlebot")].filter(Boolean).join(", ").toLowerCase(),
+		robots,
 		hreflang,
 		ogTitle: metas.has("og:title"),
 		ogImage: metas.has("og:image"),

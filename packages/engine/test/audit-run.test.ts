@@ -340,3 +340,84 @@ test("a home page that redirects to another site entirely is followed, and a dee
 	expect(result.pages[0]?.url).toBe("https://new.example/en/");
 	expect(result.findings.map((f) => f.checkId)).not.toContain("no-question-headings");
 });
+
+test("links marked nofollow are not crawled", async () => {
+	const { get, calls } = site({
+		"https://acme.com/": article(
+			"Home",
+			'<a href="/pricing">Pricing</a><a rel="nofollow" href="/dashboard">Dashboard</a><a rel="noopener NoFollow" href="/account">Account</a>',
+		),
+		"https://acme.com/pricing": article("Pricing"),
+		"https://acme.com/dashboard": article("Dashboard"),
+		"https://acme.com/account": article("Account"),
+	});
+	const result = await runAudit({ url: "https://acme.com", get, now: () => NOW, maxLinkChecks: 0 });
+	expect(result.pages.map((p) => p.url)).toEqual(["https://acme.com/", "https://acme.com/pricing"]);
+	expect(calls).not.toContain("https://acme.com/dashboard");
+	expect(calls).not.toContain("https://acme.com/account");
+});
+
+test("a page that says nofollow has none of its links crawled", async () => {
+	const { get } = site({
+		"https://acme.com/": `<html><head><title>Home</title><meta name="robots" content="index, nofollow"></head><body><h1>Home</h1><p>${words(320)}</p><a href="/pricing">Pricing</a></body></html>`,
+		"https://acme.com/pricing": article("Pricing"),
+	});
+	const result = await runAudit({ url: "https://acme.com", get, now: () => NOW, maxLinkChecks: 0 });
+	expect(result.pages.map((p) => p.url)).toEqual(["https://acme.com/"]);
+});
+
+test("paths that robots.txt disallows are not fetched, from the sitemap or from links", async () => {
+	const { get, calls } = site({
+		"https://acme.com/robots.txt": "User-agent: *\nDisallow: /dashboard\nDisallow: /api/",
+		"https://acme.com/sitemap.xml": sitemap(["https://acme.com/a", "https://acme.com/dashboard"]),
+		"https://acme.com/": article("Home"),
+		"https://acme.com/a": article(
+			"A",
+			'<a href="/dashboard/settings">Settings</a><a href="/api/users">API</a><a href="/b">B</a>',
+		),
+		"https://acme.com/b": article("B"),
+		"https://acme.com/dashboard": article("Dashboard"),
+		"https://acme.com/dashboard/settings": article("Settings"),
+		"https://acme.com/api/users": article("Users"),
+	});
+	const result = await runAudit({ url: "https://acme.com", get, now: () => NOW });
+	expect(result.pages.map((p) => p.url)).toEqual(["https://acme.com/", "https://acme.com/a", "https://acme.com/b"]);
+	for (const hidden of ["/dashboard", "/dashboard/settings", "/api/users"])
+		expect(calls).not.toContain(`https://acme.com${hidden}`);
+	expect(result.findings.some((f) => f.url?.includes("/dashboard"))).toBe(false);
+});
+
+test("rules written for the audit's own name win over the general ones", async () => {
+	const { get, calls } = site({
+		"https://acme.com/robots.txt": "User-agent: *\nDisallow: /\n\nUser-agent: OpenAEO-Audit\nDisallow: /private",
+		"https://acme.com/": article("Home", '<a href="/a">A</a><a href="/private">Private</a>'),
+		"https://acme.com/a": article("A"),
+		"https://acme.com/private": article("Private"),
+	});
+	const result = await runAudit({ url: "https://acme.com", get, now: () => NOW });
+	expect(result.pages.map((p) => p.url)).toEqual(["https://acme.com/", "https://acme.com/a"]);
+	expect(calls).not.toContain("https://acme.com/private");
+});
+
+test("a noindex page is not scored for its content", async () => {
+	const thin = (robots: string) =>
+		`<html><head><title>App</title>${robots}</head><body><h1>App</h1><p>${words(20)}</p></body></html>`;
+	const pages = {
+		"https://acme.com/": article("Home", '<a href="/app">App</a><a href="/thin">Thin</a><a href="/header">Header</a>'),
+		"https://acme.com/app": thin('<meta name="robots" content="noindex, follow">'),
+		"https://acme.com/thin": thin(""),
+		"https://acme.com/header": thin(""),
+	};
+	const base = site(pages);
+	const get = async (url: string) => {
+		const got = await base.get(url);
+		return url.endsWith("/header") ? { ...got, robotsTag: "noindex" } : got;
+	};
+	const result = await runAudit({ url: "https://acme.com", get, now: () => NOW });
+	const about = (path: string) =>
+		result.findings.filter((f) => f.url === `https://acme.com${path}`).map((f) => f.checkId);
+	expect(about("/thin").length).toBeGreaterThan(0);
+	expect(about("/app")).toEqual(["noindex"]);
+	expect(about("/header")).toEqual(["noindex"]);
+	expect(result.pages.map((p) => p.url)).toContain("https://acme.com/app");
+});

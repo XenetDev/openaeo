@@ -4,7 +4,8 @@ import type { AuditExtension } from "./extension";
 import { AuditFetchError, type Fetched, type FetchPage } from "./fetch";
 import { checkFirewall } from "./firewall";
 import { type PageModel, parsePage } from "./page";
-import { type Crawled, checkSearchPage, checkSearchSite, sitemapsIn } from "./search-checks";
+import { parseRobots, robotsAllows } from "./robots";
+import { type Crawled, checkSearchPage, checkSearchSite, NOINDEX, sitemapsIn } from "./search-checks";
 
 export type AuditPage = { url: string; status: number; words: number; error?: string };
 
@@ -35,6 +36,7 @@ export type RunAuditOptions = {
 const WEIGHT: Record<Severity, number> = { high: 12, medium: 5, low: 2 };
 const MAX_DEPTH = 3;
 export const DEFAULT_MAX_PAGES = 100;
+const AUDIT_AGENT = "OpenAEO-Audit";
 const NOT_A_PAGE = "This address is not a web page.";
 const FETCH_MESSAGES: Record<string, string> = {
 	bad_url: "That is not a web address.",
@@ -182,8 +184,10 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 		}
 	}
 	const listed = discovered.length > 0;
-	if (!listed) discovered = homePage.internalLinks;
+	if (!listed) discovered = homePage.followLinks;
 
+	const rules = robots && ok(robots) ? parseRobots(robots.text) : null;
+	const allowed = (url: URL) => !rules || robotsAllows(rules, AUDIT_AGENT, `${url.pathname}${url.search}`);
 	const seen = new Set<string>([homeUrl, landing, `${origin}/`]);
 	const accept = (raw: string): string | null => {
 		let url: URL;
@@ -197,7 +201,7 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 		const key = url.toString();
 		if (seen.has(key)) return null;
 		seen.add(key);
-		return key;
+		return allowed(url) ? key : null;
 	};
 	const candidates = discovered.map(accept).filter((url): url is string => url !== null);
 	const chosen = candidates.slice(0, maxPages - 1);
@@ -258,12 +262,13 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 					page: job.seed ? { url: job.url, status: got.status, words: 0, error: NOT_A_PAGE } : undefined,
 				};
 			const model = parsePage(job.url, got.text);
+			const hidden = NOINDEX.test(model.robots) || NOINDEX.test(got.robotsTag ?? "");
 			return {
 				status: got.status,
 				model,
 				page: { url: job.url, status: got.status, words: model.words },
 				findings: [
-					...checkPage(model, startedAt),
+					...(hidden ? [] : checkPage(model, startedAt)),
 					...checkSearchPage(model, got, inSitemap.has(job.url)),
 					...(extra?.page?.(model, got, inSitemap.has(job.url)) ?? []),
 				],
@@ -316,7 +321,7 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 
 	let frontier = crawled.filter((page) => page.model !== null).map((page) => ({ page, depth: 1 }));
 	for (let depth = 2; depth <= MAX_DEPTH && pages.length < maxPages && !stopped(); depth += 1) {
-		const found = frontier.flatMap(({ page }) => (page.model?.internalLinks ?? []).map(accept));
+		const found = frontier.flatMap(({ page }) => (page.model?.followLinks ?? []).map(accept));
 		const batch = found.filter((url): url is string => url !== null).map((url) => ({ url, depth, seed: false }));
 		if (batch.length === 0) break;
 		const room = maxPages - pages.length;
@@ -333,11 +338,13 @@ export async function runAudit(o: RunAuditOptions): Promise<AuditResult> {
 		const unknown = new Set<string>();
 		for (const page of crawled)
 			for (const link of page.model?.internalLinks ?? []) {
-				let path = "";
+				let target: URL;
 				try {
-					path = new URL(link).pathname;
-				} catch {}
-				if (!statuses.has(link) && !ASSET.test(path)) unknown.add(link);
+					target = new URL(link);
+				} catch {
+					continue;
+				}
+				if (!statuses.has(link) && !ASSET.test(target.pathname) && allowed(target)) unknown.add(link);
 			}
 		const targets = [...unknown].slice(0, Math.max(0, Math.floor(o.maxLinkChecks ?? 100)));
 		let next = 0;

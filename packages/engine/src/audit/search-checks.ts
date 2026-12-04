@@ -8,7 +8,7 @@ export const SEARCH_BOTS: { id: string; operator: string }[] = [
 	{ id: "Bingbot", operator: "Bing" },
 ];
 
-const NOINDEX = /(^|[\s,])(noindex|none)([\s,]|$)/i;
+export const NOINDEX = /(^|[\s,])(noindex|none)([\s,]|$)/i;
 const LOCAL = /^(localhost|127\.|\[?::1)/;
 
 export const sameAddress = (a: string, b: string): boolean => normalAddress(a) === normalAddress(b);

@@ -106,7 +106,7 @@ test("an older database gains the country without losing its location", async ()
 		const project = before.projects.create({ name: "Xenet", aliases: [], domains: [], location: "Lagos, Nigeria" });
 		const raw = new Database(path);
 		raw.exec(
-			"ALTER TABLE brand_check DROP COLUMN wrong; ALTER TABLE brand_check DROP COLUMN question; ALTER TABLE brand_check DROP COLUMN kind; ALTER TABLE audit DROP COLUMN areas; ALTER TABLE audit DROP COLUMN scores; ALTER TABLE answer DROP COLUMN recommended; DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; PRAGMA user_version = 8",
+			"ALTER TABLE answer DROP COLUMN pick_reason; ALTER TABLE answer DROP COLUMN brand_pick; ALTER TABLE answer DROP COLUMN picks; ALTER TABLE brand_check DROP COLUMN wrong; ALTER TABLE brand_check DROP COLUMN question; ALTER TABLE brand_check DROP COLUMN kind; ALTER TABLE audit DROP COLUMN areas; ALTER TABLE audit DROP COLUMN scores; ALTER TABLE answer DROP COLUMN recommended; DROP TABLE chat; ALTER TABLE project DROP COLUMN other_meanings; ALTER TABLE project DROP COLUMN country; PRAGMA user_version = 8",
 		);
 		raw.close();
 		const after = createStore(openDb(path)).projects.get(project.id);

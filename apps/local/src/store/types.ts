@@ -63,6 +63,9 @@ export type StoredAnswer = {
 	sources: Source[];
 	sentiment: "positive" | "neutral" | "negative" | null;
 	recommended: boolean | null;
+	picks: string[] | null;
+	brandPick: number | null;
+	pickReason: string | null;
 };
 
 export type AuditStatus = "running" | "done" | "interrupted";
@@ -127,6 +130,7 @@ export interface Store {
 			id: string,
 			judgement: { sentiment: NonNullable<StoredAnswer["sentiment"]>; recommended?: boolean | null },
 		): Awaitable<void>;
+		setReading(id: string, reading: { picks: string[]; brandPick: number | null; why: string | null }): Awaitable<void>;
 		listByRun(runId: string): Awaitable<StoredAnswer[]>;
 	};
 	settings: {

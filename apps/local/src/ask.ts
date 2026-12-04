@@ -1,4 +1,4 @@
-import type { AskAction, AskTurn } from "./api-types";
+import { type AskAction, type AskTurn, LOST_REASONS } from "./api-types";
 import { type Lookup, TOOL_GUIDE } from "./ask-agent";
 import { API_ENGINES } from "./engine-catalog";
 import { placeOf } from "./location";
@@ -129,8 +129,23 @@ export async function askContext(store: Store, project: Project): Promise<AskCon
 			facts.push(
 				`Sentiment score ${tone.score} of 100 (how positively the engines talk about the brand when they name it): ${tone.positive} positive, ${tone.neutral} neutral, ${tone.negative} negative answers. By engine: ${report.engines.map((e) => `${e.engine} ${e.sentiment.score ?? "not scored"}`).join(", ")}.`,
 			);
+		const picks = report.overall.picks;
+		if (picks.read > 0) {
+			facts.push(
+				`Of the ${picks.read} answers read for who they recommend, ${picks.picked} put the brand forward as a choice (first choice in ${picks.first}). The brand has ${pct(picks.share ?? 0)} of all recommendations made.`,
+			);
+			quoted.push(
+				`Most recommended in the latest answers: ${report.recommended
+					.slice(0, 10)
+					.map(
+						(entry) =>
+							`${oneLine(entry.name, 60)} (${entry.answers}${entry.kind === "brand" ? ", the user's brand" : entry.kind === "other" ? ", not tracked" : ""})`,
+					)
+					.join("; ")}.`,
+			);
+		}
 		const standing = report.overall.standing;
-		if (standing.recommended + standing.mentioned > 0)
+		if (picks.read === 0 && standing.recommended + standing.mentioned > 0)
 			facts.push(
 				`Of the ${standing.recommended + standing.mentioned} answers that name the brand and were judged, ${standing.recommended} recommend it as a choice and ${standing.mentioned} only mention it.`,
 			);
@@ -154,7 +169,11 @@ export async function askContext(store: Store, project: Project): Promise<AskCon
 				`Asked about the brand by name, ${check.engine} ${check.knows ? KNOWS[check.knows] : "answered"}${check.summary ? `: ${oneLine(check.summary, 200)}` : ""}. Own website used as a source: ${check.ownSiteUsed ? "yes" : "no"}. Sources: ${check.sources.slice(0, 6).join(", ") || "none"}.${check.concerns.length ? ` Doubts raised: ${oneLine(check.concerns.join(" "), 300)}` : ""}`,
 			);
 		const found = await buildOpportunities(store, project.id);
-		for (const miss of found.missed.slice(0, 10))
+		for (const item of found.lost.slice(0, 12))
+			quoted.push(
+				`Question the brand is not recommended for: "${oneLine(item.question, 160)}". Reason: ${LOST_REASONS[item.reason].label} (${LOST_REASONS[item.reason].means})${item.picked.length ? ` Recommended instead: ${item.picked.join(", ")}.` : ""}${item.why ? ` The engine's reason: ${oneLine(item.why, 200)}` : ""}`,
+			);
+		for (const miss of found.lost.length > 0 ? [] : found.missed.slice(0, 10))
 			quoted.push(
 				`Missed question "${oneLine(miss.question, 160)}": the brand is not named by ${miss.engines.join(", ")}, but these are: ${miss.named.join(", ")}.`,
 			);

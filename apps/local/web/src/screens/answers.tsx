@@ -77,9 +77,20 @@ function facts(answer: AnswerView, brand: string): [string, string][] {
 		...(answer.sentiment
 			? ([["Tone about you", answer.sentiment[0]?.toUpperCase() + answer.sentiment.slice(1)]] as [string, string][])
 			: []),
-		...(answer.recommended === null
-			? []
-			: ([["How you appear", answer.recommended ? "Recommended" : "Only mentioned"]] as [string, string][])),
+		...(answer.picks !== null
+			? ([
+					[
+						"Recommended",
+						answer.brandPick !== null
+							? `${ordinal(answer.brandPick)} of ${answer.picks.length} ${answer.picks.length === 1 ? "choice" : "choices"}`
+							: answer.picks.length > 0
+								? `Not one of the ${answer.picks.length} ${answer.picks.length === 1 ? "choice" : "choices"}`
+								: "Nobody is recommended",
+					],
+				] as [string, string][])
+			: answer.recommended === null
+				? []
+				: ([["How you appear", answer.recommended ? "Recommended" : "Only mentioned"]] as [string, string][])),
 	];
 }
 
@@ -323,6 +334,35 @@ export function AnswersScreen({
 									<Facts rows={facts(answer, project.name)} />
 								</CardContent>
 							</Card>
+							{answer.picks !== null ? (
+								<Card>
+									<CardHeader
+										title="Who it recommends, in order"
+										description="The businesses this answer puts forward as a choice."
+									/>
+									<CardContent>
+										{answer.picks.length === 0 ? (
+											<p className="oa-quiet">This answer does not recommend any business.</p>
+										) : (
+											<ol className="oa-picks">
+												{answer.picks.map((pick, index) => (
+													<li key={pick}>
+														<span>{index + 1}</span>
+														{pick}
+														{answer.brandPick === index + 1 ? <Badge tone="success">You</Badge> : null}
+													</li>
+												))}
+											</ol>
+										)}
+										{answer.pickReason ? (
+											<p className="oa-pick-why">
+												<small>Why not {project.name}</small>
+												{answer.pickReason}
+											</p>
+										) : null}
+									</CardContent>
+								</Card>
+							) : null}
 							<Card>
 								<CardHeader title="Brands named, in order" description="The order they first appear in this answer." />
 								<CardContent>

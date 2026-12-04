@@ -63,6 +63,8 @@ export function SourcesScreen({
 	);
 }
 
+const SEEN_SHOWN = 8;
+
 type CompetitorsProps = {
 	engines: EngineView[];
 	filter?: ReactNode;
@@ -91,7 +93,6 @@ export function CompetitorsScreen({
 	filter,
 }: CompetitorsProps) {
 	const tracked = new Set([project.name, ...competitors.map((c) => c.name)].map((n) => n.toLowerCase()));
-	const fresh = (ideas ?? []).filter((idea) => !tracked.has(idea.name.toLowerCase()));
 	const toEntity = (idea: CompetitorIdea): EntityView => ({
 		name: idea.name,
 		aliases: [],
@@ -117,6 +118,21 @@ export function CompetitorsScreen({
 			detail: [c.domains[0], c.aliases.length ? `also: ${c.aliases.join(", ")}` : ""].filter(Boolean).join(" · "),
 		})),
 	];
+	const read = report.overall.picks.read > 0;
+	const seen = report.recommended.filter(
+		(entry) => entry.kind === "other" && entry.answers >= 2 && !tracked.has(entry.name.toLowerCase()),
+	);
+	const [allSeen, setAllSeen] = useState(false);
+	const shownSeen = allSeen ? seen : seen.slice(0, SEEN_SHOWN);
+	const offered = new Set(seen.map((entry) => entry.name.toLowerCase()));
+	const fresh = (ideas ?? []).filter(
+		(idea) => !tracked.has(idea.name.toLowerCase()) && !offered.has(idea.name.toLowerCase()),
+	);
+	const seenEntity = (entry: (typeof seen)[number]): EntityView => ({
+		name: entry.name,
+		aliases: [],
+		domains: entry.domain ? [entry.domain] : [],
+	});
 	const [picked, setPicked] = useState<string[]>([]);
 	const [viewing, setViewing] = useState<string | null>(null);
 	const runId = report.run?.status === "running" ? null : (report.run?.id ?? null);
@@ -228,8 +244,9 @@ export function CompetitorsScreen({
 				columns={[
 					{ key: "brand", label: "Brand", type: "title" },
 					{ key: "site", label: "Website", type: "text" },
-					{ key: "share", label: "Share of answers", type: "text", width: "160px" },
-					{ key: "position", label: "Average position", type: "text", width: "160px" },
+					{ key: "share", label: "Named in", type: "text", width: "120px" },
+					{ key: "chosen", label: "Recommended in", type: "text", width: "150px" },
+					{ key: "position", label: "Average position", type: "text", width: "150px" },
 					{ key: "who", label: "Whose", type: "tag", width: "140px" },
 				]}
 				rows={rows.map((row) => {
@@ -240,6 +257,7 @@ export function CompetitorsScreen({
 						brand: row.name,
 						site: row.detail,
 						share: stat ? `${Math.round(stat.mentionRate * 100)}%` : "Not run yet",
+						chosen: !stat ? "Not run yet" : read ? `${stat.picked} ${stat.picked === 1 ? "answer" : "answers"}` : "–",
 						position: !stat ? "Not run yet" : stat.averageRank === null ? "Not named" : stat.averageRank.toFixed(1),
 						who: row.isBrand ? "You" : "Competitor",
 					};
@@ -247,6 +265,50 @@ export function CompetitorsScreen({
 				tagTones={{ You: "green", Competitor: "gray" }}
 				onSelectionChange={setPicked}
 			/>
+
+			{seen.length > 0 ? (
+				<Card>
+					<CardHeader
+						icon={
+							<span className="oa-cta-mark">
+								<SuggestMark />
+							</span>
+						}
+						title={`${seen.length} ${seen.length === 1 ? "business" : "businesses"} AI recommends that you do not track`}
+						description="Each was put forward as a choice in two or more of your latest answers, most recommended first. Click the ones you compete with; they are tracked from the next run."
+						action={
+							seen.length > SEEN_SHOWN ? (
+								<Button variant="ghost" size="sm" onClick={() => setAllSeen(!allSeen)}>
+									{allSeen ? "Show fewer" : `Show all ${seen.length}`}
+								</Button>
+							) : undefined
+						}
+					/>
+					<CardContent>
+						<div className="oa-suggest">
+							{shownSeen.map((entry) => (
+								<button
+									key={entry.name}
+									type="button"
+									onClick={() => onSave([...competitors, seenEntity(entry)])}
+									aria-label={`Track ${entry.name}`}
+								>
+									<Avatar name={entry.name} size={20} shape="square" />
+									<span className="oa-suggest-text">
+										{entry.name}
+										<small>
+											Recommended in {entry.answers} answers{entry.domain ? ` · ${entry.domain}` : ""}
+										</small>
+									</span>
+									<i aria-hidden="true">
+										<Icon icon={Add01Icon} size={14} />
+									</i>
+								</button>
+							))}
+						</div>
+					</CardContent>
+				</Card>
+			) : null}
 
 			{finding ? (
 				<Card>

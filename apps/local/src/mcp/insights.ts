@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOST_REASONS } from "../api-types";
 import { buildOpportunities } from "../opportunities";
 import { buildSources } from "../report";
 import { ANSWER_NOTICE, count, isReply, type McpContext, oneLine, projectArg, say, tagArg, when } from "./shared";
@@ -22,9 +23,9 @@ export function registerInsightTools({ server, store, resolve, label }: McpConte
 		async ({ project, limit }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
-			const { runId, missed, sites, fixes } = await buildOpportunities(store, found.id);
+			const { runId, missed, lost, reasons, wrongFacts, sites, fixes } = await buildOpportunities(store, found.id);
 			const max = limit ?? 25;
-			if (missed.length + sites.length + fixes.length === 0)
+			if (missed.length + lost.length + sites.length + fixes.length === 0)
 				return say(
 					runId
 						? `Nothing to chase right now for ${found.name}: it is named wherever its competitors are, and no outside site is being cited. Add more questions with add_questions to look wider.`
@@ -34,6 +35,30 @@ export function registerInsightTools({ server, store, resolve, label }: McpConte
 				`Opportunities for ${found.name}${runId ? ", from the latest finished run" : " (no finished run yet; use run_prompts to start one)"}`,
 				`${count(missed.length, "question")} it is missing from · ${count(sites.length, "site")} worth being on · ${fixes.length} website ${fixes.length === 1 ? "fix" : "fixes"}`,
 			];
+			if (lost.length > 0)
+				lines.push(
+					"",
+					`Why ${found.name} is not recommended: ${count(lost.length, "question")} where no answer puts it forward as a choice, each with one reason`,
+					...reasons.map(
+						({ reason, questions }) =>
+							`  ${LOST_REASONS[reason].label}: ${count(questions, "question")}. ${LOST_REASONS[reason].means} Fix: ${LOST_REASONS[reason].fix}`,
+					),
+					...(wrongFacts > 0
+						? [
+								`  Wrong facts: ${wrongFacts} stated about ${found.name} when it was asked about by name. get_brand_answers lists them with the page each came from.`,
+							]
+						: []),
+					ANSWER_NOTICE,
+					...lost
+						.slice(0, max)
+						.map(
+							(item) =>
+								`> [${LOST_REASONS[item.reason].label}] ${oneLine(item.question)}${
+									item.picked.length ? ` · recommended instead: ${item.picked.map(oneLine).join(", ")}` : ""
+								}${item.why ? ` · reason given: ${oneLine(item.why)}` : ""}`,
+						),
+					...(lost.length > max ? [`…and ${lost.length - max} more; pass a higher limit to see them.`] : []),
+				);
 			if (missed.length > 0)
 				lines.push(
 					"",

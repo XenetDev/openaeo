@@ -1,4 +1,4 @@
-import type { PlanStepView, PlanView } from "./api-types";
+import type { LostQuestion, LostReason, PlanStepView, PlanView } from "./api-types";
 import { buildOpportunities } from "./opportunities";
 import { buildReport, promptStats } from "./report";
 import type { Project, Store } from "./store/types";
@@ -9,6 +9,7 @@ const MAX_ITEMS = 5;
 const unique = (values: string[]) => [...new Set(values)];
 const engines = (count: number) => (count === 1 ? "1 engine" : `${count} engines`);
 const link = (domain: string) => ({ label: domain, url: `https://${domain}` });
+const ended = (text: string) => (/[.?!]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 const doneKey = (projectId: string) => `plan.done.${projectId}`;
 
 async function doneSteps(store: Store, projectId: string): Promise<string[]> {
@@ -103,27 +104,123 @@ async function runSteps(store: Store, project: Project, runId: string, found: Fo
 			page: null,
 		});
 
-	const unnamed = (await promptStats(store, projectId))
-		.filter((stat) => stat.active && stat.latest === 0)
-		.map((stat) => stat.text);
-	if (unnamed.length > 0) {
-		const leader = report.competitors.find((competitor) => !competitor.isBrand && competitor.mentionRate > 0);
-		steps.push({
+	const sites = found.sites.slice(0, MAX_ITEMS);
+	const lost = (reason: LostReason) => found.lost.filter((question) => question.reason === reason);
+	const weight = (reason: LostReason): Step["severity"] => (found.reasons[0]?.reason === reason ? "high" : "medium");
+	const forQuestions = (total: number) => (total === 1 ? "For 1 question" : `For ${total} questions`);
+	const reasonSteps: Record<LostReason, (questions: LostQuestion[]) => Step> = {
+		open: (questions) => ({
 			id: "questions",
-			severity: metrics.mentionRate < 0.25 ? "high" : "medium",
-			title: "Publish a direct answer to each question you are missing from",
-			why: `No engine named ${name} for ${unnamed.length === 1 ? "this question" : `these ${unnamed.length} questions`}${leader ? `, while ${leader.name} was named most overall` : ""}. Engines quote pages that answer the question directly.`,
+			severity: weight("open"),
+			title: "Publish the clearest answer to the questions nobody has won",
+			why: `${forQuestions(questions.length)} the engines recommended no business at all. The first clear, direct answer they can quote is the one most likely to be named.`,
 			how: [
 				"Give each question its own page, or its own section with the question as the heading.",
 				"Answer it in the first two sentences, then add the detail: who it is for, what it costs, how you compare.",
 				"Link the page from your home page and include it in your sitemap.",
 				"Open Answers to read what the engines said, and cover what they covered.",
 			],
-			evidence: unnamed.slice(0, MAX_ITEMS),
+			evidence: questions.slice(0, MAX_ITEMS).map((question) => question.question),
 			links: [],
-			ask: `Write an outline for a page on ${project.domains[0] ?? "my site"} that directly answers this buyer question and would make an AI engine name ${name}: "${unnamed[0]}"`,
+			ask: `Write an outline for a page on ${project.domains[0] ?? "my site"} that directly answers this buyer question and would make an AI engine name ${name}: "${questions[0]?.question}"`,
 			page: "answers",
-		});
+		}),
+		running: (questions) => ({
+			id: "sources",
+			severity: weight("running"),
+			title: "Get onto the pages AI builds these answers from",
+			why: `${forQuestions(questions.length)} the engines recommended other businesses and never named or cited ${name}. They choose from the pages they read, so the way in is to be on those pages.`,
+			how: [
+				"Open Answers, find each question below and look at the pages the engines linked to.",
+				"If a page is a list or directory, ask to be added. If it is an article, offer the author a short, factual paragraph about what you do.",
+				"Publish your own page that answers the question directly, so there is something of yours to link to.",
+				"Start with the site cited most.",
+			],
+			evidence: questions
+				.slice(0, MAX_ITEMS)
+				.map(
+					(question) =>
+						`${ended(question.question)} Recommended instead: ${question.picked.slice(0, 4).join(", ") || "others"}.`,
+				),
+			links: sites.map((site) => link(site.domain)),
+			ask: sites[0]
+				? `Draft a short, polite message asking the editor of ${sites[0].domain} to include ${name} where they cover our category. Keep it factual.`
+				: null,
+			page: "sources",
+		}),
+		cited: (questions) => ({
+			id: "cited",
+			severity: weight("cited"),
+			title: "Rework the pages AI reads without recommending you",
+			why: `${forQuestions(questions.length)} an engine used your website as a source and then recommended someone else. Your page is being read, but it is not making the case for you.`,
+			how: [
+				"Open Answers, find each question below and see which of your pages was linked.",
+				"Make that page say plainly who you are for, what you cost and why someone would choose you, near the top.",
+				"Add what the recommended businesses show and you do not: prices, comparisons, named customers.",
+				"Run again in a few days and check you are now one of the choices.",
+			],
+			evidence: questions
+				.slice(0, MAX_ITEMS)
+				.map(
+					(question) =>
+						`${ended(question.question)} Recommended instead: ${question.picked.slice(0, 4).join(", ") || "others"}.`,
+				),
+			links: [],
+			ask: `AI engines read ${project.domains[0] ?? "our website"} for this question and still recommended others: "${questions[0]?.question}". Tell me what the page needs so that ${name} is offered as a choice.`,
+			page: "answers",
+		}),
+		named: (questions) => {
+			const given = questions.filter((question) => question.why);
+			return {
+				id: "named",
+				severity: weight("named"),
+				title: "Answer the reasons AI gives for not picking you",
+				why: `${forQuestions(questions.length)} an engine named ${name} and then recommended someone else. The reasons below are the engines' own.`,
+				how: [
+					"Read each reason below.",
+					"If it is wrong, state the correct fact on your site and on the profiles the engine reads.",
+					"If it is fair, either fix it or say clearly who you are the better choice for.",
+					"Run again in a few days and check you are now one of the choices.",
+				],
+				evidence: (given.length ? given : questions)
+					.slice(0, MAX_ITEMS)
+					.map((question) =>
+						question.why ? `${ended(question.question)} Reason given: ${question.why}` : question.question,
+					),
+				links: [],
+				ask: `AI engines named ${name} but recommended others. ${given
+					.slice(0, MAX_ITEMS)
+					.map((question) => `For "${question.question}" the reason was: ${question.why}`)
+					.join(" ")} Tell me what to change for each one, in order of importance.`,
+				page: "answers",
+			};
+		},
+	};
+	for (const { reason } of found.reasons) steps.push(reasonSteps[reason](lost(reason)));
+
+	if (found.lost.length === 0) {
+		const unnamed = (await promptStats(store, projectId))
+			.filter((stat) => stat.active && stat.latest === 0)
+			.map((stat) => stat.text);
+		if (unnamed.length > 0) {
+			const leader = report.competitors.find((competitor) => !competitor.isBrand && competitor.mentionRate > 0);
+			steps.push({
+				id: "questions",
+				severity: metrics.mentionRate < 0.25 ? "high" : "medium",
+				title: "Publish a direct answer to each question you are missing from",
+				why: `No engine named ${name} for ${unnamed.length === 1 ? "this question" : `these ${unnamed.length} questions`}${leader ? `, while ${leader.name} was named most overall` : ""}. Engines quote pages that answer the question directly.`,
+				how: [
+					"Give each question its own page, or its own section with the question as the heading.",
+					"Answer it in the first two sentences, then add the detail: who it is for, what it costs, how you compare.",
+					"Link the page from your home page and include it in your sitemap.",
+					"Open Answers to read what the engines said, and cover what they covered.",
+				],
+				evidence: unnamed.slice(0, MAX_ITEMS),
+				links: [],
+				ask: `Write an outline for a page on ${project.domains[0] ?? "my site"} that directly answers this buyer question and would make an AI engine name ${name}: "${unnamed[0]}"`,
+				page: "answers",
+			});
+		}
 	}
 
 	const blind = checks.filter((check) => check.knows !== "no" && check.sources.length > 0 && !check.ownSiteUsed);
@@ -146,8 +243,7 @@ async function runSteps(store: Store, project: Project, runId: string, found: Fo
 			page: null,
 		});
 
-	const sites = found.sites.slice(0, MAX_ITEMS);
-	if (metrics.answers > 0 && metrics.mentionRate < 0.5 && sites.length > 0)
+	if (lost("running").length === 0 && metrics.answers > 0 && metrics.mentionRate < 0.5 && sites.length > 0)
 		steps.push({
 			id: "sources",
 			severity: "medium",

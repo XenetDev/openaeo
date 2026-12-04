@@ -59,7 +59,17 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 				: `mentioned ${ordinal(a.brandRank)}${brands ? ` of ${count(a.mentions.length, "brand")}` : ""}`,
 			a.brandCited ? "own site cited" : "own site not cited",
 			a.sentiment ? `${a.sentiment} tone` : "",
-			a.recommended === null ? "" : a.recommended ? "recommended" : "named but not recommended",
+			a.picks !== null
+				? a.brandPick !== null
+					? `recommended, ${ordinal(a.brandPick)} of ${count(a.picks.length, "choice")}`
+					: a.picks.length > 0
+						? `not one of the ${count(a.picks.length, "choice")} it recommends`
+						: "recommends no business"
+				: a.recommended === null
+					? ""
+					: a.recommended
+						? "recommended"
+						: "named but not recommended",
 		]
 			.filter(Boolean)
 			.join(" · ");
@@ -223,6 +233,16 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 					`  ${picked.searched ? "Answered from a web search" : "Answered from its own memory"}${picked.model ? ` · model ${oneLine(picked.model)}` : ""}`,
 					"",
 					ANSWER_NOTICE,
+					...(picked.picks === null
+						? []
+						: [
+								"",
+								"Who it recommends as a choice, in order",
+								`> ${picked.picks.map((pick, index) => `${index + 1}. ${oneLine(pick)}`).join(", ") || "nobody"}`,
+								...(picked.pickReason
+									? [`> Reason given for not recommending ${found.name}: ${oneLine(picked.pickReason)}`]
+									: []),
+							]),
 					"",
 					"Answer",
 					quoted(picked.text, Number.POSITIVE_INFINITY),

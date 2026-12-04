@@ -1,6 +1,13 @@
-import type { EngineView, OpportunitiesView, PageId, ProjectView } from "@api";
+import {
+	type EngineView,
+	LOST_REASONS,
+	type LostReason,
+	type OpportunitiesView,
+	type PageId,
+	type ProjectView,
+} from "@api";
 import { ArrowRight02Icon, Target02Icon } from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { EmptyState, Icon } from "@/components/app-shell";
 import { Avatar } from "@/components/ui/avatar-clean";
 import { Badge } from "@/components/ui/badge-clean";
@@ -22,7 +29,13 @@ type Props = {
 const MARKS: Record<string, ReactNode> = { high: <HighMark />, medium: <MediumMark />, low: <LowMark /> };
 
 export function OpportunitiesScreen({ project, engines, found, onOpenQuestion, onNavigate }: Props) {
-	const nothing = found.missed.length === 0 && found.sites.length === 0 && found.fixes.length === 0;
+	const [reason, setReason] = useState<LostReason | null>(null);
+	const lost = found.lost ?? [];
+	const reasons = found.reasons ?? [];
+	const shown = reason ? lost.filter((item) => item.reason === reason) : lost;
+	const top = reasons[0];
+	const nothing =
+		found.missed.length === 0 && lost.length === 0 && found.sites.length === 0 && found.fixes.length === 0;
 	return (
 		<Page brand={project.name} title="Opportunities">
 			{nothing ? (
@@ -48,11 +61,19 @@ export function OpportunitiesScreen({ project, engines, found, onOpenQuestion, o
 			) : (
 				<>
 					<div className="oa-cols-3">
-						<StatCard
-							label="Questions you are missing from"
-							value={found.missed.length}
-							footer="A competitor is named and you are not"
-						/>
+						{lost.length > 0 && top ? (
+							<StatCard
+								label="Questions you are not recommended for"
+								value={lost.length}
+								footer={`Most often: ${LOST_REASONS[top.reason].label.toLowerCase()}`}
+							/>
+						) : (
+							<StatCard
+								label="Questions you are missing from"
+								value={found.missed.length}
+								footer="A competitor is named and you are not"
+							/>
+						)}
 						<StatCard
 							label="Sites worth being on"
 							value={found.sites.length}
@@ -65,7 +86,67 @@ export function OpportunitiesScreen({ project, engines, found, onOpenQuestion, o
 						/>
 					</div>
 
-					{found.missed.length > 0 ? (
+					{lost.length > 0 ? (
+						<Card>
+							<CardHeader
+								title="Why you are not recommended"
+								description={`Every question where no answer puts ${project.name} forward as a choice has one reason, and each reason has its own fix. Click a reason to see only its questions.`}
+							/>
+							<CardContent>
+								<div className="oa-reasons">
+									{reasons.map((entry) => (
+										<button
+											key={entry.reason}
+											type="button"
+											aria-pressed={reason === entry.reason}
+											onClick={() => setReason(reason === entry.reason ? null : entry.reason)}
+										>
+											<b>
+												{LOST_REASONS[entry.reason].label}
+												<span>{entry.questions}</span>
+											</b>
+											<small>{LOST_REASONS[entry.reason].means}</small>
+											<small>{LOST_REASONS[entry.reason].fix}</small>
+										</button>
+									))}
+								</div>
+								<div className="oa-missed">
+									{shown.map((item) => (
+										<div key={item.question}>
+											<span className="oa-grow">
+												<b>{item.question}</b>
+												<div className="oa-missed-meta">
+													<span className="oa-missed-group">
+														<Badge tone={item.reason === "open" ? "success" : "neutral"}>
+															{LOST_REASONS[item.reason].label}
+														</Badge>
+													</span>
+													{item.picked.length > 0 ? (
+														<span className="oa-missed-group">
+															<small>Recommended instead</small>
+															{item.picked.slice(0, 5).map((name) => (
+																<Badge key={name}>{name}</Badge>
+															))}
+															{item.picked.length > 5 ? <Badge>+{item.picked.length - 5}</Badge> : null}
+														</span>
+													) : null}
+												</div>
+												{item.why ? <small className="oa-lost-why">Reason given: {item.why}</small> : null}
+											</span>
+											<Button
+												variant="secondary"
+												size="sm"
+												onClick={() => onOpenQuestion(item.question)}
+												iconRight={<Icon icon={ArrowRight02Icon} size={14} />}
+											>
+												Read the answers
+											</Button>
+										</div>
+									))}
+								</div>
+							</CardContent>
+						</Card>
+					) : found.missed.length > 0 ? (
 						<Card>
 							<CardHeader
 								title="Questions you are missing from"

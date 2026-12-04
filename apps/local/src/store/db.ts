@@ -135,6 +135,9 @@ const MIGRATIONS = [
 	"ALTER TABLE brand_check ADD COLUMN kind TEXT NOT NULL DEFAULT 'what';",
 	"ALTER TABLE brand_check ADD COLUMN question TEXT NOT NULL DEFAULT '';",
 	"ALTER TABLE brand_check ADD COLUMN wrong TEXT NOT NULL DEFAULT '[]';",
+	"ALTER TABLE answer ADD COLUMN picks TEXT;",
+	"ALTER TABLE answer ADD COLUMN brand_pick INTEGER;",
+	"ALTER TABLE answer ADD COLUMN pick_reason TEXT;",
 ];
 
 export function openDb(path: string): Database {

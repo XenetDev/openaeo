@@ -72,7 +72,11 @@ export function PrintReport({ project, report, answers, prompts, engines, tag, o
 		["Average position", position(metrics.averageRank)],
 		["Share of voice", percent(metrics.shareOfVoice)],
 		["Sentiment", sentiment.score === null ? "–" : `${Math.round(sentiment.score)}`],
-		...(judged ? ([["Recommended in", `${picks.recommended} of ${judged}`]] as [string, string][]) : []),
+		...(report.overall.picks.read
+			? ([["Recommended in", `${report.overall.picks.picked} of ${report.overall.picks.read}`]] as [string, string][])
+			: judged
+				? ([["Recommended in", `${picks.recommended} of ${judged}`]] as [string, string][])
+				: []),
 	];
 	const competitors = report.competitors.slice(0, TOP);
 	const domains = report.topDomains.slice(0, TOP);

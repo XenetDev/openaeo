@@ -22,6 +22,7 @@ export type RunOptions = {
 	timeoutMs?: number;
 	location?: UserLocation;
 	phrase?: (prompt: string) => string;
+	skip?: (index: number, provider: Provider) => boolean;
 };
 
 const RETRYABLE = new Set<ProviderErrorCode>(["rate_limited", "timeout", "failed"]);
@@ -32,7 +33,9 @@ function toProviderError(engine: EngineId, error: unknown): ProviderError {
 }
 
 export async function* run(o: RunOptions): AsyncGenerator<RunItem> {
-	const jobs = o.prompts.flatMap((prompt) => o.providers.map((provider) => ({ prompt, provider })));
+	const jobs = o.prompts.flatMap((prompt, index) =>
+		o.providers.filter((provider) => !o.skip?.(index, provider)).map((provider) => ({ prompt, provider })),
+	);
 	if (jobs.length === 0) return;
 
 	const controller = new AbortController();

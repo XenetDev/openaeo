@@ -52,6 +52,21 @@ test("yields every prompt and engine pair exactly once", async () => {
 	expect(items.every((i) => i.ok)).toBe(true);
 });
 
+test("a skipped prompt and engine pair is never asked", async () => {
+	const a = provider("claude-cli");
+	const b = provider("codex-cli");
+	const items = await collect(
+		run({
+			prompts: ["p1", "p1", "p2"],
+			providers: [a.p, b.p],
+			skip: (index, engine) => index === 1 && engine.id === "codex-cli",
+		}),
+	);
+	expect(items.length).toBe(5);
+	expect(a.calls).toEqual(["p1", "p1", "p2"]);
+	expect(b.calls).toEqual(["p1", "p2"]);
+});
+
 test("never runs more than the concurrency limit at once", async () => {
 	let inFlight = 0;
 	let peak = 0;

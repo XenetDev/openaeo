@@ -7,17 +7,20 @@ import {
 	toDomain,
 	visibility,
 } from "@openaeo/engine";
-import type { BrandCheckView, PromptStatView } from "./api-types";
+import type { BrandCheckView, PickedNameView, PicksView, PromptStatView } from "./api-types";
+import { tallyPicks } from "./picks";
 import type { Project, Run, Store, StoredAnswer } from "./store/types";
 
 export type Sentiment = { score: number | null; positive: number; neutral: number; negative: number };
 export type Standing = { recommended: number; mentioned: number };
+export type Picks = PicksView;
 export type EngineReport = {
 	engine: EngineId;
 	metrics: Metrics;
 	visibility: number;
 	sentiment: Sentiment;
 	standing: Standing;
+	picks: Picks;
 	errors: number;
 };
 
@@ -25,9 +28,10 @@ export type Report = {
 	projectId: string;
 	run: Run | null;
 	basedOnRunId: string | null;
-	overall: { metrics: Metrics; visibility: number; sentiment: Sentiment; standing: Standing };
+	overall: { metrics: Metrics; visibility: number; sentiment: Sentiment; standing: Standing; picks: Picks };
 	engines: EngineReport[];
-	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean }[];
+	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean; picked: number }[];
+	recommended: PickedNameView[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
 	trend: {
 		runId: string;
@@ -79,10 +83,30 @@ export function standingOf(answers: StoredAnswer[]): Standing {
 	};
 }
 
+export function picksOf(answers: StoredAnswer[]): Picks {
+	const read = answers.filter((a) => a.picks !== null);
+	const positions = read.flatMap((a) => (a.brandPick === null ? [] : [a.brandPick]));
+	const total = read.reduce((sum, a) => sum + (a.picks?.length ?? 0), 0);
+	return {
+		read: read.length,
+		picked: positions.length,
+		first: positions.filter((position) => position === 1).length,
+		total,
+		share: total ? positions.length / total : null,
+		position: positions.length ? positions.reduce((sum, position) => sum + position, 0) / positions.length : null,
+	};
+}
+
 function summarise(answers: StoredAnswer[]) {
 	const good = ok(answers);
 	const m = metrics(good.map(toMatch));
-	return { metrics: m, visibility: visibility(m), sentiment: sentimentOf(good), standing: standingOf(good) };
+	return {
+		metrics: m,
+		visibility: visibility(m),
+		sentiment: sentimentOf(good),
+		standing: standingOf(good),
+		picks: picksOf(good),
+	};
 }
 
 function brandSites(project: Project): string[] {
@@ -163,7 +187,9 @@ export async function buildReport(
 		return { engine, ...summarise(mine), errors: mine.length - ok(mine).length };
 	});
 
-	const names = project ? [project.name, ...(await store.competitors.list(projectId)).map((c) => c.name)] : [];
+	const tracked = project ? await store.competitors.list(projectId) : [];
+	const recommended = project ? tallyPicks(good, project, tracked) : [];
+	const names = project ? [project.name, ...tracked.map((c) => c.name)] : [];
 	const competitors = names
 		.map((name, index) => {
 			const ranks = good.flatMap((a) => a.mentions.filter((m) => m.entity === name).map((m) => m.rank));
@@ -172,6 +198,7 @@ export async function buildReport(
 				mentionRate: good.length ? ranks.length / good.length : 0,
 				averageRank: ranks.length ? ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length : null,
 				isBrand: index === 0,
+				picked: recommended.find((entry) => entry.kind !== "other" && entry.name === name)?.answers ?? 0,
 			};
 		})
 		.sort((a, b) => b.mentionRate - a.mentionRate);
@@ -217,6 +244,7 @@ export async function buildReport(
 		overall: summarise(answers),
 		engines,
 		competitors,
+		recommended: recommended.slice(0, 30),
 		topDomains,
 		trend,
 		problems,

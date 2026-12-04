@@ -2046,3 +2046,109 @@ body,
 .oa-skel-chips[data-start] {
 	justify-content: flex-start;
 }
+
+.oa-tone-note {
+	color: var(--muted);
+	font-size: 12px;
+	line-height: 18px;
+}
+
+.oa-picks {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--ink);
+}
+
+.oa-picks li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.oa-picks li > span:first-child {
+	flex: none;
+	min-width: 16px;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.oa-pick-why {
+	display: grid;
+	gap: 2px;
+	margin: 14px 0 0;
+	padding-top: 12px;
+	border-top: 0.5px solid var(--line);
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--ink);
+}
+
+.oa-pick-why small {
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.oa-reasons {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 10px;
+	margin-bottom: 18px;
+}
+
+.oa-reasons > button {
+	display: grid;
+	gap: 4px;
+	padding: 12px 14px;
+	border: 0.5px solid var(--line);
+	border-radius: 10px;
+	background: transparent;
+	color: var(--ink);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition:
+		border-color 0.15s ease,
+		background-color 0.15s ease;
+}
+
+.oa-reasons > button:hover {
+	background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.oa-reasons > button[aria-pressed="true"] {
+	border-color: var(--ink);
+}
+
+.oa-reasons b {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.oa-reasons b > span {
+	font-size: 18px;
+	font-variant-numeric: tabular-nums;
+}
+
+.oa-reasons small {
+	color: var(--muted);
+	font-size: 12px;
+	line-height: 17px;
+}
+
+.oa-lost-why {
+	display: block;
+	margin-top: 6px;
+	color: var(--muted);
+	font-size: 12px;
+	line-height: 18px;
+}

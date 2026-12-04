@@ -36,5 +36,13 @@ test("sites to get mentioned on leave out the brand's own site and competitors' 
 test("a brand with no finished run has nothing to report", async () => {
 	const store = freshStore();
 	const project = seed(store);
-	expect(await buildOpportunities(store, project.id)).toEqual({ runId: null, missed: [], sites: [], fixes: [] });
+	expect(await buildOpportunities(store, project.id)).toEqual({
+		runId: null,
+		missed: [],
+		lost: [],
+		reasons: [],
+		wrongFacts: 0,
+		sites: [],
+		fixes: [],
+	});
 });

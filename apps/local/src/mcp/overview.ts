@@ -23,6 +23,7 @@ const KNOWS = {
 	unclear: "not analysed",
 } as const;
 
+const MAX_RECOMMENDED = 15;
 const fixed = (value: number) => value.toFixed(1);
 const whole = (value: number) => `${Math.round(value)}`;
 
@@ -57,6 +58,27 @@ function trendLines(report: Report): string[] {
 			? [`${moved("Average position", m.averageRank, previous.averageRank, fixed)} (lower is better)`]
 			: []),
 		...(tone !== null && previous.sentiment !== null ? [moved("Sentiment", tone, previous.sentiment, whole)] : []),
+	];
+}
+
+function pickLines(report: Report): string[] {
+	if (report.recommended.length === 0) return [];
+	const untracked = report.recommended.some((entry) => entry.kind === "other" && entry.answers >= 2);
+	return [
+		"",
+		`Who the answers recommend as a choice, from the ${report.overall.picks.read} answers read`,
+		ANSWER_NOTICE,
+		...report.recommended
+			.slice(0, MAX_RECOMMENDED)
+			.map(
+				(entry) =>
+					`> ${oneLine(entry.name)}: recommended in ${entry.answers}, first choice in ${entry.first} · ${
+						entry.kind === "brand" ? "the brand" : entry.kind === "competitor" ? "tracked competitor" : "not tracked"
+					}`,
+			),
+		...(untracked
+			? ["Names marked not tracked that are recommended in 2 or more answers are worth tracking: add_competitors."]
+			: []),
 	];
 }
 
@@ -111,7 +133,7 @@ export function registerOverviewTools({ server, store, resolve, label }: McpCont
 			lines.push(formatReport(found.name, report, label));
 			if (report.problems.length)
 				lines.push("", "Problems in this run", ...report.problems.map((p) => `  ${label(p.engine)}: ${p.message}`));
-			lines.push(...trendLines(report), ...brandLines(found.name, report, label));
+			lines.push(...pickLines(report), ...trendLines(report), ...brandLines(found.name, report, label));
 			return say(lines.join("\n"));
 		},
 	);

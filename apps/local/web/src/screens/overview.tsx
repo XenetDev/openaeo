@@ -68,6 +68,15 @@ export function OverviewScreen({
 	const labelled = tone.positive + tone.neutral + tone.negative;
 	const standing = overall.standing;
 	const judged = standing.recommended + standing.mentioned;
+	const picks = overall.picks;
+	const chosen = report.recommended.slice(0, 6);
+	const ownPick = report.recommended.find((entry) => entry.kind === "brand");
+	const pickRows = chosen.some((entry) => entry.kind === "brand")
+		? chosen
+		: [
+				...chosen.slice(0, 5),
+				ownPick ?? { name: project.name, answers: 0, first: 0, kind: "brand" as const, domain: null },
+			];
 	const running = run?.status === "running";
 	const usable = engines.filter((e) => e.available && e.enabled);
 	const blocked = engines.filter((e) => !e.available && e.id !== "openai");
@@ -368,7 +377,31 @@ export function OverviewScreen({
 								</span>
 							</div>
 						) : null}
-						{judged > 0 ? (
+						{picks.read > 0 ? (
+							<div className="oa-tone">
+								<span className="oa-tone-head">
+									<b>Recommended as a choice</b>
+									<small>
+										{picks.picked} of {picks.read} answers
+									</small>
+								</span>
+								<span
+									className="oa-tone-bar"
+									role="img"
+									aria-label={`${picks.picked} of ${picks.read} answers recommend you`}
+								>
+									<i data-tone="recommended" style={{ flexGrow: picks.picked }} />
+									<i data-tone="neutral" style={{ flexGrow: picks.read - picks.picked }} />
+								</span>
+								<small className="oa-tone-note">
+									{picks.picked > 0
+										? `First choice in ${picks.first} · average place ${(picks.position ?? 0).toFixed(1)} · ${percent(picks.share ?? 0)} of all recommendations`
+										: chosen[0]
+											? `${chosen[0].name} is recommended most, in ${chosen[0].answers} answers.`
+											: "No business was recommended in these answers."}
+								</small>
+							</div>
+						) : judged > 0 ? (
 							<div className="oa-tone">
 								<span className="oa-tone-head">
 									<b>Recommended when you are named</b>
@@ -421,23 +454,48 @@ export function OverviewScreen({
 			) : null}
 
 			<div className="ui-as-rev__row ui-as-rev__row--3">
-				<Card>
-					<CardHeader
-						title="Who gets mentioned"
-						description="Share of answers naming each brand"
-						action={more("competitors")}
-					/>
-					<CardContent>
-						<ShareList
-							items={report.competitors.slice(0, 6).map((c) => ({
-								label: c.name,
-								value: percent(c.mentionRate),
-								share: c.mentionRate * 100,
-								badge: c.isBrand ? <Badge>You</Badge> : undefined,
-							}))}
+				{chosen.length > 0 ? (
+					<Card>
+						<CardHeader
+							title="Who gets recommended"
+							description="Answers that put each business forward as a choice"
+							action={more("competitors")}
 						/>
-					</CardContent>
-				</Card>
+						<CardContent>
+							<ShareList
+								items={pickRows.map((entry) => ({
+									label: entry.name,
+									value: `${entry.answers}`,
+									share: (entry.answers / Math.max(1, chosen[0]?.answers ?? 1)) * 100,
+									badge:
+										entry.kind === "brand" ? (
+											<Badge>You</Badge>
+										) : entry.kind === "other" ? (
+											<Badge tone="warning">Not tracked</Badge>
+										) : undefined,
+								}))}
+							/>
+						</CardContent>
+					</Card>
+				) : (
+					<Card>
+						<CardHeader
+							title="Who gets mentioned"
+							description="Share of answers naming each brand"
+							action={more("competitors")}
+						/>
+						<CardContent>
+							<ShareList
+								items={report.competitors.slice(0, 6).map((c) => ({
+									label: c.name,
+									value: percent(c.mentionRate),
+									share: c.mentionRate * 100,
+									badge: c.isBrand ? <Badge>You</Badge> : undefined,
+								}))}
+							/>
+						</CardContent>
+					</Card>
+				)}
 				<Card className="oa-card-fill">
 					<CardHeader title="Most cited sites" description="Links in the latest answers" action={more("sources")} />
 					<CardContent>

@@ -12,6 +12,7 @@ export function formatReport(name: string, report: Report, label: (engine: strin
 	const tone = report.overall.sentiment;
 	const standing = report.overall.standing;
 	const judged = standing.recommended + standing.mentioned;
+	const picks = report.overall.picks;
 	const lines = [
 		`OpenAEO · ${name}`,
 		"",
@@ -24,7 +25,15 @@ export function formatReport(name: string, report: Report, label: (engine: strin
 			: [
 					`${pad("Sentiment", 18)}${tone.score} / 100 (${tone.positive} positive, ${tone.neutral} neutral, ${tone.negative} negative)`,
 				]),
-		...(judged ? [`${pad("Recommended in", 18)}${standing.recommended} of ${judged} answers that name it`] : []),
+		...(picks.read
+			? [
+					`${pad("Recommended in", 18)}${picks.picked} of ${picks.read} answers${
+						picks.picked ? ` (first choice in ${picks.first}, ${percent(picks.share ?? 0)} of all recommendations)` : ""
+					}`,
+				]
+			: judged
+				? [`${pad("Recommended in", 18)}${standing.recommended} of ${judged} answers that name it`]
+				: []),
 		"",
 		`${pad("Engine", 20)}${pad("Visibility", 12)}${pad("Mentioned", 11)}${pad("Cited", 8)}Errors`,
 		...report.engines.map(

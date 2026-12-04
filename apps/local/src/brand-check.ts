@@ -105,7 +105,7 @@ function readObjects(text: string): unknown[] {
 	return found;
 }
 
-function readArray(text: string): unknown[] | null {
+export function readArray(text: string): unknown[] | null {
 	const end = text.lastIndexOf("]");
 	let start = text.indexOf("[");
 	for (let tries = 0; start !== -1 && start < end && tries < MAX_STARTS; tries += 1) {

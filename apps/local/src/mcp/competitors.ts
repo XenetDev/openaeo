@@ -7,6 +7,7 @@ import {
 	websiteDomain,
 } from "../competitor-ideas";
 import { buildCompetitorInsight } from "../competitor-insight";
+import { nameKey } from "../picks";
 import { buildReport } from "../report";
 import { EntitySchema, MAX_COMPETITORS, MAX_ENTITY_TEXT } from "../server/schemas";
 import type { EntityInput } from "../store/types";
@@ -116,7 +117,8 @@ export function registerCompetitorTools(
 				const stat = stats.get(competitor.name);
 				if (!stat) return name;
 				const position = stat.averageRank === null ? "" : `, average position ${stat.averageRank.toFixed(1)}`;
-				return `${name}: in ${percent(stat.mentionRate)} of answers${position}`;
+				const picked = report.overall.picks.read > 0 ? `, recommended in ${count(stat.picked, "answer")}` : "";
+				return `${name}: in ${percent(stat.mentionRate)} of answers${position}${picked}`;
 			});
 			return say(
 				[
@@ -136,7 +138,7 @@ export function registerCompetitorTools(
 			"find_competitors",
 			{
 				description:
-					"Ask the user's AI engine (one request, up to a couple of minutes) who a brand's likely competitors are. Returns suggestions only and saves nothing: show them to the user, then call add_competitors with the ones they confirm.",
+					"Find businesses a brand should track as competitors: the ones AI engines recommended in 2 or more answers of the latest run that are not tracked yet, plus the user's AI engine's own suggestions (one request, up to a couple of minutes). Returns suggestions only and saves nothing: show them to the user, then call add_competitors with the ones they confirm.",
 				inputSchema: projectArg,
 				annotations: { readOnlyHint: false, openWorldHint: true },
 			},
@@ -145,25 +147,46 @@ export function registerCompetitorTools(
 				if (isReply(found)) return found;
 				const site = found.domains[0];
 				const about = site && describeSite ? await describeSite(site).catch(() => null) : null;
-				let ideas: CompetitorIdea[];
+				const seen = (await buildReport(store, found.id, { trendRuns: 1 })).recommended.filter(
+					(entry) => entry.kind === "other" && entry.answers >= 2,
+				);
+				let ideas: CompetitorIdea[] = [];
+				let failed = false;
 				try {
 					ideas = await competitorIdeas(await projectCompetitorContext(store, found, about));
 				} catch {
-					return fail(
-						"The AI engine could not suggest competitors. Try again, or add them by name with add_competitors.",
-					);
+					failed = true;
 				}
-				if (ideas.length === 0)
-					return say(
-						`No suggestions came back for ${found.name}: no AI engine is ready, or it found nobody new. Add competitors by name with add_competitors.`,
-					);
+				const known = new Set(seen.map((entry) => nameKey(entry.name)));
+				const extra = ideas.filter((idea) => !known.has(nameKey(idea.name)));
+				if (seen.length === 0 && extra.length === 0)
+					return failed
+						? fail("The AI engine could not suggest competitors. Try again, or add them by name with add_competitors.")
+						: say(
+								`No suggestions came back for ${found.name}: no AI engine is ready, or it found nobody new. Add competitors by name with add_competitors.`,
+							);
 				return say(
 					[
-						`${count(ideas.length, "suggested competitor")} for ${found.name}. Nothing has been saved.`,
+						`${count(seen.length + extra.length, "suggested competitor")} for ${found.name}. Nothing has been saved.`,
 						"Show these to the user, and once they confirm which to track, call add_competitors with those names and websites.",
-						"",
-						QUOTE_NOTICE,
-						...ideas.map((idea) => `> ${label(idea.name, idea.domain)}`),
+						...(seen.length > 0
+							? [
+									"",
+									"Recommended in the latest run's answers and not tracked yet:",
+									ANSWER_NOTICE,
+									...seen.map(
+										(entry) => `> ${label(entry.name, entry.domain)}: recommended in ${count(entry.answers, "answer")}`,
+									),
+								]
+							: []),
+						...(extra.length > 0
+							? [
+									"",
+									"Suggested by the AI engine:",
+									QUOTE_NOTICE,
+									...extra.map((idea) => `> ${label(idea.name, idea.domain)}`),
+								]
+							: []),
 					].join("\n"),
 				);
 			},

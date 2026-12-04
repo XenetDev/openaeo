@@ -2,6 +2,7 @@ import { match, type Provider, run as runEngine } from "@openaeo/engine";
 import { runBrandCheck } from "./brand-check";
 import { placeOf, userLocationOf, withLocation } from "./location";
 import { type Log, logError } from "./log";
+import { brandPick, readAnswers } from "./picks";
 import { judgeAnswers } from "./sentiment";
 import { createSerial } from "./serial";
 import type { Awaitable, Run, Store } from "./store/types";
@@ -28,6 +29,7 @@ export type RunServiceDeps = {
 	retryWaitMs?: number;
 	sentiment?: boolean;
 	brandCheck?: boolean;
+	picks?: boolean;
 	readSite?: (domain: string) => Awaitable<string | null>;
 	log?: Log;
 };
@@ -72,11 +74,11 @@ export function createRunService(deps: RunServiceDeps) {
 				if ((await store.runs.get(runId))?.status !== "running") controller.abort();
 			}
 			const judge = deps.judge ? await deps.judge() : providers[0];
+			const textById = new Map(prompts.map((p) => [p.id, p.text]));
 			if (deps.sentiment && judge && !controller.signal.aborted) {
 				const mentioned = (await store.answers.listByRun(runId)).filter(
 					(a) => a.errorCode === null && a.brandRank !== null,
 				);
-				const textById = new Map(prompts.map((p) => [p.id, p.text]));
 				const judgements = await judgeAnswers(
 					judge,
 					project.name,
@@ -85,7 +87,27 @@ export function createRunService(deps: RunServiceDeps) {
 				);
 				for (const [id, judgement] of judgements) await store.answers.setJudgement(id, judgement);
 			}
-			if (deps.brandCheck && judge && !controller.signal.aborted) {
+			const readPicks = async () => {
+				if (!deps.picks || !judge || controller.signal.aborted) return;
+				const answered = (await store.answers.listByRun(runId)).filter((a) => a.errorCode === null);
+				const readings = await readAnswers(
+					judge,
+					project.name,
+					answered.map((a) => ({ id: a.id, text: a.text, question: textById.get(a.promptId) })),
+					{ signal: controller.signal, log },
+				);
+				const own = [project.name, ...project.aliases, ...project.domains];
+				for (const [id, reading] of readings) {
+					const position = brandPick(reading.picks, own);
+					await store.answers.setReading(id, {
+						picks: reading.picks,
+						brandPick: position,
+						why: position === null ? reading.why : null,
+					});
+				}
+			};
+			const checkBrand = async () => {
+				if (!deps.brandCheck || !judge || controller.signal.aborted) return;
 				const home = project.domains[0];
 				const site = home && deps.readSite ? await Promise.resolve(deps.readSite(home)).catch(() => null) : null;
 				const checks = await runBrandCheck({
@@ -98,7 +120,8 @@ export function createRunService(deps: RunServiceDeps) {
 					log,
 				});
 				if (!controller.signal.aborted) await store.brandChecks.save(runId, projectId, checks);
-			}
+			};
+			await Promise.all([readPicks(), checkBrand()]);
 		} catch (error) {
 			if (!controller.signal.aborted) log(`run ${runId}`, error);
 			failed = true;

@@ -16,6 +16,7 @@ type Options = {
 	delay?: number;
 	prompts?: string[];
 	judged?: boolean;
+	read?: (prompt: string) => string;
 	pages?: Record<string, string>;
 };
 
@@ -53,6 +54,7 @@ export async function mcp(opts: Options = {}) {
 	const provider = fakeProvider(
 		"claude-cli",
 		(prompt) =>
+			(opts.read && prompt.startsWith("You are reading answers that AI assistants gave") ? opts.read(prompt) : null) ??
 			judge(prompt) ??
 			(prompt.startsWith('What is "')
 				? { text: "Pipedrive is a CRM, as far as I can tell.", citations: [src("https://pipedrive.com/about")] }
@@ -65,6 +67,7 @@ export async function mcp(opts: Options = {}) {
 		providers: () => [provider.provider],
 		sentiment: opts.judged,
 		brandCheck: opts.judged,
+		picks: Boolean(opts.read),
 	});
 	const get = async (url: string): Promise<Fetched> => {
 		const text = opts.pages?.[url];

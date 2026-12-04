@@ -116,6 +116,9 @@ type AnswerRow = {
 	created_at: number;
 	sentiment: StoredAnswer["sentiment"];
 	recommended: number | null;
+	picks: string | null;
+	brand_pick: number | null;
+	pick_reason: string | null;
 };
 
 function pidAlive(pid: number): boolean {
@@ -187,6 +190,9 @@ const toAnswer = (r: AnswerRow): StoredAnswer => ({
 	sources: JSON.parse(r.sources) as Source[],
 	sentiment: r.sentiment,
 	recommended: r.recommended === null ? null : r.recommended === 1,
+	picks: r.picks === null ? null : (JSON.parse(r.picks) as string[]),
+	brandPick: r.brand_pick,
+	pickReason: r.pick_reason,
 });
 
 const toAudit = (r: AuditRow): StoredAudit => ({
@@ -438,6 +444,12 @@ export function createStore(db: Database) {
 				recommended,
 				id,
 			);
+		},
+		setReading(id: string, reading: { picks: string[]; brandPick: number | null; why: string | null }): void {
+			db.query(
+				`UPDATE answer SET picks = ?, brand_pick = ?, pick_reason = ?,
+					recommended = CASE WHEN brand_rank IS NULL THEN recommended ELSE ? END WHERE id = ?`,
+			).run(JSON.stringify(reading.picks), reading.brandPick, reading.why, reading.brandPick === null ? 0 : 1, id);
 		},
 		listByRun: (runId: string): StoredAnswer[] =>
 			db

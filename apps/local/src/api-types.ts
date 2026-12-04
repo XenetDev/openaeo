@@ -82,19 +82,44 @@ export type SentimentView = { score: number | null; positive: number; neutral: n
 
 export type StandingView = { recommended: number; mentioned: number };
 
+export type PicksView = {
+	read: number;
+	picked: number;
+	first: number;
+	total: number;
+	share: number | null;
+	position: number | null;
+};
+
+export type PickedNameView = {
+	name: string;
+	answers: number;
+	first: number;
+	kind: "brand" | "competitor" | "other";
+	domain: string | null;
+};
+
 export type ReportView = {
 	run: RunView | null;
 	basedOnRunId: string | null;
-	overall: { metrics: MetricsView; visibility: number; sentiment: SentimentView; standing: StandingView };
+	overall: {
+		metrics: MetricsView;
+		visibility: number;
+		sentiment: SentimentView;
+		standing: StandingView;
+		picks: PicksView;
+	};
 	engines: {
 		engine: string;
 		metrics: MetricsView;
 		visibility: number;
 		sentiment: SentimentView;
 		standing: StandingView;
+		picks: PicksView;
 		errors: number;
 	}[];
-	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean }[];
+	competitors: { name: string; mentionRate: number; averageRank: number | null; isBrand: boolean; picked: number }[];
+	recommended: PickedNameView[];
 	topDomains: { domain: string; citations: number; isBrand: boolean }[];
 	trend: {
 		runId: string;
@@ -127,6 +152,9 @@ export type AnswerView = {
 	sources: SourceView[];
 	sentiment: "positive" | "neutral" | "negative" | null;
 	recommended: boolean | null;
+	picks: string[] | null;
+	brandPick: number | null;
+	pickReason: string | null;
 	createdAt: number;
 	model: string | null;
 	inputTokens: number | null;
@@ -162,9 +190,45 @@ export type FindingView = {
 };
 export type ArtefactsView = { robotsTxt?: string; llmsTxt?: string; organizationJsonLd?: string };
 
+export type LostReason = "open" | "running" | "cited" | "named";
+
+export const LOST_REASONS: Record<LostReason, { label: string; means: string; fix: string }> = {
+	open: {
+		label: "Open ground",
+		means: "No business is recommended.",
+		fix: "Publish the clearest answer to the question.",
+	},
+	running: {
+		label: "Not in the running",
+		means: "Others are recommended, and you are not named or cited.",
+		fix: "Get onto the pages the engines cite.",
+	},
+	cited: {
+		label: "Cited, not picked",
+		means: "Your page is used as a source, but others are recommended.",
+		fix: "Rework that page so it makes the case for you.",
+	},
+	named: {
+		label: "Named, not picked",
+		means: "You are named, but others are recommended.",
+		fix: "Answer the reason the engine gives.",
+	},
+};
+
+export type LostQuestion = {
+	question: string;
+	reason: LostReason;
+	engines: string[];
+	picked: string[];
+	why: string | null;
+};
+
 export type OpportunitiesView = {
 	runId: string | null;
 	missed: { question: string; engines: string[]; named: string[] }[];
+	lost: LostQuestion[];
+	reasons: { reason: LostReason; questions: number }[];
+	wrongFacts: number;
 	sites: { domain: string; citations: number; questions: number }[];
 	fixes: { title: string; severity: string; pages: number; areas?: AuditAreaId[] }[];
 };

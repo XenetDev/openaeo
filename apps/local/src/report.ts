@@ -40,6 +40,7 @@ export type Report = {
 	}[];
 	problems: { engine: EngineId; message: string; count: number }[];
 	brand: BrandCheckView[];
+	brandAnswers: BrandCheckView[];
 };
 
 export type CitedSite = {
@@ -206,6 +207,9 @@ export async function buildReport(
 		else problems.push({ engine: answer.engine, message, count: 1 });
 	}
 
+	const brandAnswers = source
+		? (await store.brandChecks.listByRun(source.id)).map(({ text: _text, ...check }) => check)
+		: [];
 	return {
 		projectId,
 		run: answers.length || run ? run : null,
@@ -216,7 +220,8 @@ export async function buildReport(
 		topDomains,
 		trend,
 		problems,
-		brand: source ? (await store.brandChecks.listByRun(source.id)).map(({ text: _text, ...check }) => check) : [],
+		brand: brandAnswers.filter((check) => check.kind === "what"),
+		brandAnswers,
 	};
 }
 

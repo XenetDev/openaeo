@@ -128,3 +128,35 @@ test("a brand with an audit and no run still gets its website steps, split into 
 	expect(plan.steps[1]?.how[0]).toContain("choose Search");
 	expect(store.audits.get(audit.id)?.scores).toEqual({ ai: 85, search: 60 });
 });
+
+test("facts that disagree with the website become the first thing to correct", async () => {
+	const { store, project, runs } = world([
+		{ n: 1, knows: "yes", summary: "A CRM.", confusedWith: [], concerns: [] },
+		{
+			n: 2,
+			knows: "yes",
+			summary: "A CRM.",
+			confusedWith: [],
+			concerns: [],
+			wrong: [
+				{
+					claim: "Plans start at $12 a month.",
+					site: "Plans start at R249 a month.",
+					source: "https://www.old.example/pricing/",
+				},
+				{ claim: "It is based in Mexico.", site: "It is based in Cape Town.", source: null },
+			],
+		},
+	]);
+	await runs.wait((await runs.start(project.id)).id);
+	const plan = await buildPlan(store, project.id);
+	expect(plan.steps[0]?.id).toBe("wrong");
+	const step = plan.steps[0];
+	expect(step?.severity).toBe("high");
+	expect(step?.evidence).toEqual([
+		"AI said: Plans start at $12 a month. Your site says: Plans start at R249 a month.",
+		"AI said: It is based in Mexico. Your site says: It is based in Cape Town.",
+	]);
+	expect(step?.links).toEqual([{ label: "old.example/pricing", url: "https://www.old.example/pricing/" }]);
+	expect(step?.ask).toContain("Plans start at $12 a month.");
+});

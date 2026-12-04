@@ -36,6 +36,7 @@ const EMPTY_REPORT: ReportView = {
 	trend: [],
 	problems: [],
 	brand: [],
+	brandAnswers: [],
 };
 
 type CsvFile = { name: string; blob: Blob };

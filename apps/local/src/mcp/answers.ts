@@ -133,9 +133,16 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 			const shown = answers.slice(0, limit ?? 10);
 			const blocks = shown.map((a) => {
 				const cited = [...new Set(a.citations.map((c) => c.domain))].slice(0, 8).join(", ");
+				const samples = all.filter((other) => other.promptId === a.promptId && other.engine === a.engine);
+				const tally =
+					samples.length > 1
+						? ` · asked ${samples.length} times, this is answer ${samples.indexOf(a) + 1}, ${found.name} named in ${
+								samples.filter((other) => other.brandRank !== null).length
+							} of ${samples.length}`
+						: "";
 				return [
 					`[${label(a.engine)}] ${oneLine(texts.get(a.promptId) ?? "(deleted question)")}`,
-					`  ${verdict(found, a, false)}`,
+					`  ${verdict(found, a, false)}${tally}`,
 					`  id ${a.id}`,
 					`> cited sites: ${oneLine(cited) || "none"}`,
 					quoted(a.text, 1500),
@@ -200,15 +207,30 @@ export function registerAnswerTools({ server, store, resolve, label }: McpContex
 				const from = engine ? engineIn(mine, engine) : undefined;
 				if (from !== undefined && typeof from !== "string") return from;
 				const matching = from ? mine.filter((a) => a.engine === from) : mine;
-				if (matching.length > 1)
+				const answered = [...new Set(matching.map((a) => a.engine))];
+				if (answered.length > 1)
 					return fail(
-						`${matching.length} engines answered that question: ${matching.map((a) => label(a.engine)).join(", ")}. Pass engine to choose one.`,
+						`${answered.length} engines answered that question: ${answered.map(label).join(", ")}. Pass engine to choose one.`,
 					);
-				picked = matching[0];
+				picked = matching.find((a) => a.errorCode === null) ?? matching[0];
 			}
 			if (!picked) return fail("That answer could not be found. Use list_answers to see the answers and their ids.");
 			const text = prompts.find((p) => p.id === picked.promptId)?.text ?? "(deleted question)";
-			const head = [`[${label(picked.engine)}] ${oneLine(text)}`, `  Run of ${when(run.startedAt)} · id ${picked.id}`];
+			const samples = all.filter((a) => a.promptId === picked.promptId && a.engine === picked.engine);
+			const head = [
+				`[${label(picked.engine)}] ${oneLine(text)}`,
+				`  Run of ${when(run.startedAt)} · id ${picked.id}`,
+				...(samples.length > 1
+					? [
+							`  Asked ${samples.length} times in this run. This is answer ${samples.indexOf(picked) + 1}; ${found.name} was named in ${
+								samples.filter((a) => a.brandRank !== null).length
+							} of ${samples.filter((a) => a.errorCode === null).length} that were answered. The others: ${samples
+								.filter((a) => a.id !== picked.id)
+								.map((a) => `id ${a.id}`)
+								.join(", ")}.`,
+						]
+					: []),
+			];
 			if (picked.errorCode !== null)
 				return say(
 					[

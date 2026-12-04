@@ -21,7 +21,11 @@ const dateTime = (ms: number) => new Date(ms).toLocaleString(undefined, { dateSt
 const position = (rank: number | null) => (rank === null ? "–" : rank.toFixed(1));
 const tone = (value: string | null) => (value ? value[0]?.toUpperCase() + value.slice(1) : "–");
 
-function standing(answer: AnswerView | undefined): string {
+function standing(asked: AnswerView[]): string {
+	const answered = asked.filter((a) => a.errorCode === null);
+	if (asked.length > 1 && answered.length > 0)
+		return `${answered.filter((a) => a.brandRank !== null).length} of ${answered.length}`;
+	const [answer] = asked;
 	if (!answer) return "–";
 	if (answer.errorCode !== null) return "Failed";
 	return answer.brandRank === null ? "Not named" : ordinal(answer.brandRank);
@@ -163,7 +167,7 @@ export function PrintReport({ project, report, answers, prompts, engines, tag, o
 								<tr key={group.question}>
 									<td>{group.question}</td>
 									{order.map((id) => {
-										const text = standing(group.answers.find((a) => a.engine === id));
+										const text = standing(group.answers.filter((a) => a.engine === id));
 										return (
 											<td key={id} data-named={/^\d/.test(text) || undefined}>
 												{text}

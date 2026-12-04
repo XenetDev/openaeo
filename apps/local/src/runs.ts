@@ -3,7 +3,7 @@ import { runBrandCheck } from "./brand-check";
 import { placeOf, userLocationOf, withLocation } from "./location";
 import { type Log, logError } from "./log";
 import { brandPick, readAnswers } from "./picks";
-import { guessKind, labelQuestions } from "./question-kinds";
+import { guessKind, labelQuestions, timesAsked } from "./question-kinds";
 import { judgeAnswers } from "./sentiment";
 import { createSerial } from "./serial";
 import type { Awaitable, Run, Store } from "./store/types";
@@ -32,6 +32,7 @@ export type RunServiceDeps = {
 	brandCheck?: boolean;
 	picks?: boolean;
 	labels?: boolean;
+	repeat?: () => Awaitable<number>;
 	readSite?: (domain: string) => Awaitable<string | null>;
 	log?: Log;
 };
@@ -42,7 +43,12 @@ export function createRunService(deps: RunServiceDeps) {
 	const active = new Map<string, { controller: AbortController; done: Promise<Run> }>();
 	const serial = createSerial();
 
-	async function execute(created: Run, providers: Provider[], controller: AbortController): Promise<Run> {
+	async function execute(
+		created: Run,
+		providers: Provider[],
+		controller: AbortController,
+		repeat: number,
+	): Promise<Run> {
 		const runId = created.id;
 		const projectId = created.projectId;
 		let failed = false;
@@ -55,13 +61,10 @@ export function createRunService(deps: RunServiceDeps) {
 			const place = placeOf(project);
 			const idByText = new Map(prompts.map((p) => [p.text, p.id]));
 			const items = runEngine({
-				prompts: prompts.map((p) => p.text),
+				prompts: prompts.flatMap((p) => Array.from({ length: timesAsked(p, repeat) }, () => p.text)),
 				phrase: (text) => withLocation(text, place),
 				providers,
-				concurrency:
-					typeof deps.concurrency === "function"
-						? deps.concurrency(prompts.length * providers.length)
-						: deps.concurrency,
+				concurrency: typeof deps.concurrency === "function" ? deps.concurrency(created.total) : deps.concurrency,
 				retries: deps.retries,
 				retryWaitMs: deps.retryWaitMs,
 				signal: controller.signal,
@@ -167,9 +170,11 @@ export function createRunService(deps: RunServiceDeps) {
 				"No AI engine is available. Install and log in to Claude Code or Codex, or add an API key in Settings.",
 			);
 		}
-		const created = await store.runs.create(projectId, prompts.length * providers.length);
+		const repeat = deps.repeat ? await deps.repeat() : 1;
+		const asked = prompts.reduce((sum, prompt) => sum + timesAsked(prompt, repeat), 0);
+		const created = await store.runs.create(projectId, asked * providers.length);
 		const controller = new AbortController();
-		active.set(created.id, { controller, done: execute(created, providers, controller) });
+		active.set(created.id, { controller, done: execute(created, providers, controller, repeat) });
 		return created;
 	}
 

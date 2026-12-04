@@ -44,7 +44,16 @@ const NEXT: { label: string; page: PageId }[] = [
 
 const seconds = (ms: number) => Math.max(0.1, Math.round(ms / 100) / 10);
 
-function standing(answer: AnswerView | undefined): { text: string; tone: BadgeTone } {
+function standing(asked: AnswerView[]): { text: string; tone: BadgeTone } {
+	const answered = asked.filter((a) => a.errorCode === null);
+	if (asked.length > 1 && answered.length > 0) {
+		const named = answered.filter((a) => a.brandRank !== null).length;
+		return {
+			text: `Named in ${named} of ${answered.length}`,
+			tone: named === 0 ? "warning" : named === answered.length ? "success" : "neutral",
+		};
+	}
+	const [answer] = asked;
 	if (!answer) return { text: "Waiting", tone: "neutral" };
 	if (answer.errorCode !== null) return { text: "Failed", tone: "danger" };
 	if (answer.brandRank === null) return { text: "Not named", tone: "warning" };
@@ -164,7 +173,11 @@ export function AnswersScreen({
 	const [picked, setPicked] = useState("");
 	const [printing, setPrinting] = useState(false);
 	const engine = ids.includes(picked) ? picked : (group[0]?.engine ?? ids[0] ?? "");
-	const answer = group.find((a) => a.engine === engine);
+	const samples = group.filter((a) => a.engine === engine);
+	const [chosen, setChosen] = useState({ at: "", index: 0 });
+	const at = `${key}:${engine}`;
+	const sample = chosen.at === at ? Math.min(chosen.index, Math.max(0, samples.length - 1)) : 0;
+	const answer = samples[sample];
 	const label = engineLabel(engines, engine);
 	const top = Math.max(1, ...(answer?.mentions.map((m) => m.count) ?? []));
 
@@ -272,7 +285,7 @@ export function AnswersScreen({
 							value={engine}
 							onChange={setPicked}
 							options={ids.map((id) => {
-								const state = standing(group.find((a) => a.engine === id));
+								const state = standing(group.filter((a) => a.engine === id));
 								return {
 									value: id,
 									label: engineLabel(engines, id),
@@ -285,6 +298,25 @@ export function AnswersScreen({
 								};
 							})}
 						/>
+						{samples.length > 1 ? (
+							<div className="oa-samples">
+								<small>Asked {samples.length} times, because buying questions get different answers each time.</small>
+								<SegmentedControl
+									aria-label="Answer"
+									value={String(sample)}
+									onChange={(value) => setChosen({ at, index: Number(value) })}
+									options={samples.map((each, index) => ({
+										value: String(index),
+										label: `Answer ${index + 1}`,
+										badge: (
+											<span className="oa-tab-badge">
+												<Badge tone={standing([each]).tone}>{standing([each]).text}</Badge>
+											</span>
+										),
+									}))}
+								/>
+							</div>
+						) : null}
 						{!answer ? (
 							live ? (
 								<Card>

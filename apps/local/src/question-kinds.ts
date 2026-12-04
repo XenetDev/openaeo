@@ -8,6 +8,11 @@ const WORDINGS = new Set<string>(["category", "buyer"]);
 const BATCH = 40;
 const MAX_QUESTION = 240;
 
+const BUYING = new Set<string>(["alternatives", "vs", "price"]);
+
+export const timesAsked = (question: { text: string; kind?: QuestionKind | null }, repeat: number): number =>
+	repeat > 1 && BUYING.has(question.kind ?? guessKind(question.text) ?? "") ? Math.floor(repeat) : 1;
+
 export const toKind = (value: unknown): QuestionKind | null =>
 	typeof value === "string" && KINDS.has(value.trim().toLowerCase())
 		? (value.trim().toLowerCase() as QuestionKind)

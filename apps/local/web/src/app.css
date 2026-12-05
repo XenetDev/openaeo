@@ -1166,6 +1166,10 @@ body,
 	display: inline-flex;
 }
 
+.ui-selc__list {
+	text-align: left;
+}
+
 .oa-tag-filter .ui-selc[data-size="sm"] {
 	--h: 32px;
 	--radius: var(--aui-radius, 6px);

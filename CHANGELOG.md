@@ -1,7 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- The Overview has three tabs: Summary, Breakdown and What AI says about you. On Summary, four headline cards (Visibility score, Named in, Recommended in, Your site cited in) pick what the chart and the By engine card show, and each shows its change against the last run
+- Brand facts check: every run asks each engine about the brand by name (what it is, what it costs, how it compares with its top competitor and who it suits) and checks the answers against the brand's own website. Wrong facts are listed with the page each most likely came from, along with other businesses the engines confuse the brand with, and the plan gains a step to correct them
+- Recommended, not only named: a run reads every answer for the businesses it puts forward as a choice, in order. Overview shows how often the brand is recommended, how often it comes first and its share of all recommendations, and each answer lists who it recommends
+- A reason for every question the brand is not recommended for: open ground, not in the running, cited but not picked, or named but not picked. Opportunities shows them with a count per reason, and the plan takes a step from each, biggest first
+- Competitors found in the answers: businesses recommended in two or more answers that are not tracked are offered on the Competitors page and by `find_competitors`, which now works even when no AI engine can suggest any
+- Question types and wording: every question has a type (best, persona, alternatives, versus, price or how to) and is labelled as category words or buyer words. Suggested questions come back as a set mix of both, and the report splits results by each
+- Cited pages: Sources lists the exact pages the engines cited, each with a type (directory, price guide, comparison, forum, video, business page or article) and whose it is. Each lost question shows its top cited pages next to the brand's closest page
+- Before and after: Runs compares any two finished runs on the questions both asked, and keeps a dated log of fixes. Marking a plan step done adds an entry
+- The audit flags a sitemap where most pages share one last-modified time, pages of the site that the latest answers cite but that are gone, and a pricing page with no price in its text, in any currency
+- The audit respects links marked nofollow and paths that robots.txt disallows, and does not score pages marked noindex
+- New tools `get_run_comparison` and `log_fix`. `list_sources` can list pages with `by: "page"`, `get_opportunities` gives the reason and the cited pages for each lost question, and `suggest_questions` tells the agent what mix to write when no engine is ready
+- A host can have buying questions asked several times per engine, with Answers showing how often the brand was named across them, and can name engines that answer each question once and are left out of the brand check
 - Not to be confused with: give a brand words for something else that shares its name (a film, another company). A mention in a sentence with one of them is no longer counted. In Settings and through `create_brand` and `update_brand`
 - The audit also checks that Googlebot and Bingbot are allowed in, and for noindex pages, a missing sitemap and a site without HTTPS
 - An audit reads up to 100 pages (was 25), follows links as well as the sitemap, finds a sitemap named only in robots.txt, and keeps what it has read if it runs out of time

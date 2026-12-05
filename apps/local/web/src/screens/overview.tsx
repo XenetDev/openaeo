@@ -9,28 +9,21 @@ import {
 	type QuestionWording,
 	type ReportView,
 } from "@api";
-import {
-	Analytics01Icon,
-	ArrowRight02Icon,
-	ChartIncreaseIcon,
-	News01Icon,
-	PlayIcon,
-	StopIcon,
-} from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
+import { Analytics01Icon, ArrowRight02Icon, News01Icon, PlayIcon, StopIcon } from "@hugeicons/core-free-icons";
+import { type ReactNode, useState } from "react";
 import { usePending } from "@/app/use-pending";
 import { ChartCard } from "@/components/analytics";
 import { EmptyState, Icon, Spinner } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge-clean";
 import { Button } from "@/components/ui/button-clean";
 import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
-import { ChangeSummary, type MetricChange } from "@/components/ui/change-summary-clean";
+import { SegmentedControl } from "@/components/ui/segmented-control-clean";
 import { StatCard } from "@/components/ui/stat-card-clean";
 import { TrendChart } from "@/components/ui/trend-chart-clean";
 import { words } from "../wording";
 import { BrandChecks } from "./brand-checks";
 import { HighMark, LowMark, MediumMark } from "./command-icons";
-import { day, engineLabel, Page, percent, ShareList, when } from "./shared";
+import { day, engineLabel, Facts, Page, percent, ShareList, when } from "./shared";
 
 type Props = {
 	project: ProjectView;
@@ -44,22 +37,11 @@ type Props = {
 	filter?: ReactNode;
 };
 
-const moved = (
-	label: string,
-	now: number,
-	before: number,
-	format: (n: number) => string,
-	lowerIsBetter = false,
-): MetricChange => {
-	if (Math.abs(now - before) < 0.05) return { label, change: `Unchanged at ${format(now)}`, tone: "neutral" };
-	const up = now > before;
-	return {
-		label,
-		change: `${up ? "Up" : "Down"} to ${format(now)} from ${format(before)}`,
-		tone: up !== lowerIsBetter ? "good" : "bad",
-		direction: up ? "up" : "down",
-	};
-};
+type Tab = "summary" | "breakdown" | "brand";
+type MetricId = "visibility" | "named" | "recommended" | "cited";
+
+const rate = (n: number) => `${Math.round(n)}%`;
+const points = (n: number) => `${Math.round(n)} ${Math.round(n) === 1 ? "pt" : "pts"}`;
 
 export function OverviewScreen({
 	project,
@@ -72,12 +54,12 @@ export function OverviewScreen({
 	plan,
 	filter,
 }: Props) {
+	const [tab, setTab] = useState<Tab>("summary");
+	const [metric, setMetric] = useState<MetricId>("visibility");
 	const { run, overall, trend } = report;
 	const m = overall.metrics;
 	const tone = overall.sentiment;
 	const labelled = tone.positive + tone.neutral + tone.negative;
-	const standing = overall.standing;
-	const judged = standing.recommended + standing.mentioned;
 	const picks = overall.picks;
 	const chosen = report.recommended.slice(0, 6);
 	const ownPick = report.recommended.find((entry) => entry.kind === "brand");
@@ -98,71 +80,102 @@ export function OverviewScreen({
 	const previous = trend.length > 1 ? trend[trend.length - 2] : undefined;
 	const labels = trend.map((t) => day(t.startedAt));
 	const moments = trend.map((t) => when(t.startedAt));
+	const wrong = report.brandAnswers.reduce((sum, check) => sum + check.wrong.length, 0);
+	const share = (count: number, total: number) => (total > 0 ? (count / total) * 100 : null);
+	const recommended = share(picks.picked, picks.read);
+	const before = (value: number | null | undefined) => (typeof value === "number" ? value : undefined);
+
+	const metrics: {
+		id: MetricId;
+		label: string;
+		value: number | string;
+		format: (n: number) => string;
+		change?: number;
+		changeFormat: (n: number) => string;
+		series: (number | null)[];
+		byEngine: { engine: string; value: number | null; errors: number }[];
+		about: string;
+	}[] = [
+		{
+			id: "visibility",
+			label: "Visibility score",
+			value: overall.visibility,
+			format: (n) => n.toFixed(1),
+			change: previous ? overall.visibility - previous.visibility : undefined,
+			changeFormat: (n) => n.toFixed(1),
+			series: trend.map((t) => t.visibility),
+			byEngine: report.engines.map((e) => ({ engine: e.engine, value: e.visibility, errors: e.errors })),
+			about: "A score out of 100 from how often and how high each engine names you",
+		},
+		{
+			id: "named",
+			label: "Named in",
+			value: m.mentionRate * 100,
+			format: rate,
+			change: previous ? (m.mentionRate - previous.mentionRate) * 100 : undefined,
+			changeFormat: points,
+			series: trend.map((t) => t.mentionRate * 100),
+			byEngine: report.engines.map((e) => ({
+				engine: e.engine,
+				value: e.metrics.mentionRate * 100,
+				errors: e.errors,
+			})),
+			about: "The share of answers that name you at all",
+		},
+		{
+			id: "recommended",
+			label: "Recommended in",
+			value: recommended ?? "–",
+			format: rate,
+			change:
+				recommended !== null && before(previous?.recommendRate) !== undefined
+					? recommended - (previous?.recommendRate ?? 0) * 100
+					: undefined,
+			changeFormat: points,
+			series: trend.map((t) => (typeof t.recommendRate === "number" ? t.recommendRate * 100 : null)),
+			byEngine: report.engines.map((e) => ({
+				engine: e.engine,
+				value: share(e.picks.picked, e.picks.read),
+				errors: e.errors,
+			})),
+			about: "The share of answers that put you forward as a choice",
+		},
+		{
+			id: "cited",
+			label: "Your site cited in",
+			value: m.citationRate * 100,
+			format: rate,
+			change: previous ? (m.citationRate - previous.citationRate) * 100 : undefined,
+			changeFormat: points,
+			series: trend.map((t) => t.citationRate * 100),
+			byEngine: report.engines.map((e) => ({
+				engine: e.engine,
+				value: e.metrics.citationRate * 100,
+				errors: e.errors,
+			})),
+			about: "The share of answers that link to your website",
+		},
+	];
+	const shown = metrics.find((entry) => entry.id === metric) ?? metrics[0];
+
 	const spark = (label: string, values: (number | null)[], format: (n: number) => string) => {
 		const runs = values.flatMap((value, index) => (value === null ? [] : [{ value, index }]));
 		const known = runs.length > 0;
-		const shown = known ? runs : [{ value: 0, index: -1 }];
-		const points = shown.length === 1 ? [...shown, ...shown] : shown;
+		const drawn = known ? runs : [{ value: 0, index: -1 }];
+		const dots = drawn.length === 1 ? [...drawn, ...drawn] : drawn;
 		return (
 			<TrendChart
 				variant="sparkline"
 				height={36}
 				tooltip={known}
 				label={`${label} by run`}
-				labels={points.map((point) => labels[point.index] ?? "")}
-				tooltipLabels={points.map((point) => moments[point.index] ?? "")}
+				labels={dots.map((dot) => labels[dot.index] ?? "")}
+				tooltipLabels={dots.map((dot) => moments[dot.index] ?? "")}
 				format={format}
-				series={[{ label, values: points.map((point) => point.value) }]}
+				series={[{ label, values: dots.map((dot) => dot.value) }]}
 			/>
 		);
 	};
-	const stats = [
-		{
-			label: "Visibility score",
-			value: overall.visibility,
-			format: (n: number) => n.toFixed(1),
-			change: previous ? overall.visibility - previous.visibility : undefined,
-			changeFormat: (n: number) => n.toFixed(1),
-			series: trend.map((t) => t.visibility),
-		},
-		{
-			label: "Mentioned in",
-			value: m.mentionRate * 100,
-			format: (n: number) => `${Math.round(n)}%`,
-			change: previous ? (m.mentionRate - previous.mentionRate) * 100 : undefined,
-			changeFormat: (n: number) => `${Math.round(n)} pts`,
-			series: trend.map((t) => t.mentionRate * 100),
-		},
-		{
-			label: "Your site cited in",
-			value: m.citationRate * 100,
-			format: (n: number) => `${Math.round(n)}%`,
-			change: previous ? (m.citationRate - previous.citationRate) * 100 : undefined,
-			changeFormat: (n: number) => `${Math.round(n)} pts`,
-			series: trend.map((t) => t.citationRate * 100),
-		},
-		{
-			label: "Average position",
-			value: m.averageRank ?? "–",
-			format: (n: number) => n.toFixed(1),
-			change:
-				m.averageRank !== null && typeof previous?.averageRank === "number"
-					? m.averageRank - previous.averageRank
-					: undefined,
-			changeFormat: (n: number) => n.toFixed(1),
-			lowerIsBetter: true,
-			series: trend.map((t) => t.averageRank),
-		},
-		{
-			label: "Sentiment",
-			value: tone.score ?? "–",
-			format: (n: number) => `${Math.round(n)}`,
-			change:
-				tone.score !== null && typeof previous?.sentiment === "number" ? tone.score - previous.sentiment : undefined,
-			changeFormat: (n: number) => `${Math.round(n)} pts`,
-			series: trend.map((t) => t.sentiment),
-		},
-	];
 
 	const [starting, start] = usePending(onRun);
 	const [stopping, stop] = usePending(onCancel);
@@ -235,31 +248,6 @@ export function OverviewScreen({
 					</CardContent>
 				</Card>
 			) : null}
-			{hasData && m.mentionRate === 0 && !running ? (
-				<Card>
-					<CardHeader
-						title={`No AI engine named ${project.name} in this run`}
-						description={`${m.answers} answers from ${report.engines.length} ${report.engines.length === 1 ? "engine" : "engines"}${leader ? `. ${leader.name} was named most, in ${percent(leader.mentionRate)} of them` : ""}. Most new brands start here; the figures below are real, not missing.`}
-						action={<Badge tone="warning">Not named yet</Badge>}
-					/>
-					<CardContent>
-						<span className="oa-inline">
-							{plan && todo.length > 0 ? null : (
-								<Button
-									size="sm"
-									onClick={() => onNavigate("plan")}
-									iconRight={<Icon icon={ArrowRight02Icon} size={14} />}
-								>
-									Open your plan
-								</Button>
-							)}
-							<Button variant="secondary" size="sm" onClick={() => onNavigate("opportunities")}>
-								See who was named instead
-							</Button>
-						</span>
-					</CardContent>
-				</Card>
-			) : null}
 		</>
 	);
 
@@ -304,291 +292,287 @@ export function OverviewScreen({
 			{label}
 		</Button>
 	);
-
-	const changes: MetricChange[] = previous
-		? [
-				moved("Visibility score", overall.visibility, previous.visibility, (n) => n.toFixed(1)),
-				moved("Mentioned in", m.mentionRate * 100, previous.mentionRate * 100, (n) => `${Math.round(n)}%`),
-				...(tone.score !== null && typeof previous.sentiment === "number"
-					? [moved("Sentiment", tone.score, previous.sentiment, (n) => `${Math.round(n)}`)]
-					: []),
-			]
-		: [];
+	const [next] = todo;
+	const splits = [
+		{
+			title: "By question type",
+			description: "How often you are named for each kind of question",
+			rows: report.byKind.map((split) => ({
+				...split,
+				label: QUESTION_KINDS[split.key as QuestionKind]?.label ?? split.key,
+			})),
+		},
+		{
+			title: "By wording",
+			description: "Questions in the trade's words against questions in a buyer's own words",
+			rows: report.byWording.map((split) => ({
+				...split,
+				label: QUESTION_WORDINGS[split.key as QuestionWording]?.label ?? split.key,
+			})),
+		},
+	].filter((card) => card.rows.length > 1);
 
 	return (
 		<Page brand={project.name} title="Overview" actions={actions}>
 			{notices}
-			<div className="ui-as-rev__stats oa-stats-5">
-				{stats.map((stat) => (
-					<StatCard
-						key={stat.label}
-						className="ui-as-rev__stat oa-stat"
-						label={stat.label}
-						value={stat.value}
-						format={stat.format}
-						change={stat.change}
-						changeFormat={stat.changeFormat}
-						lowerIsBetter={stat.lowerIsBetter}
-						chart={spark(stat.label, stat.series, stat.format)}
-					/>
-				))}
-			</div>
-
-			<div className="ui-as-rev__row ui-as-rev__row--main">
-				<ChartCard
-					tall
-					title="Visibility over time"
-					ceiling={100}
-					value={overall.visibility}
-					delta={previous ? overall.visibility - previous.visibility : undefined}
-					format={(n) => n.toFixed(1)}
-					labels={labels}
-					tooltipLabels={trend.map((t) => when(t.startedAt))}
-					series={[{ label: "Visibility", values: trend.map((t) => t.visibility) }]}
-					footer={
-						neverNamed
-							? "No engine has named you yet. The line rises when one does."
-							: trend.length === 1
-								? "One run so far. Each run adds a point."
-								: `${trend.length} runs · latest ${run ? when(run.startedAt) : ""}`
-					}
-				/>
-				<Card>
-					<CardHeader
-						title="By engine"
-						description="Visibility score from each engine's answers"
-						action={more("answers", "View answers")}
-					/>
-					<CardContent>
-						<ShareList
-							items={report.engines.map((e) => ({
-								label: engineLabel(engines, e.engine),
-								value: `${e.visibility}`,
-								share: e.visibility,
-								badge: e.errors > 0 ? <Badge tone="danger">{e.errors} failed</Badge> : undefined,
-							}))}
-						/>
-						{labelled > 0 ? (
-							<div className="oa-tone">
-								<span className="oa-tone-head">
-									<b>Tone when you are named</b>
-									<small>
-										{tone.positive} positive · {tone.neutral} neutral · {tone.negative} negative
-									</small>
-								</span>
-								<span
-									className="oa-tone-bar"
-									role="img"
-									aria-label={`${tone.positive} positive, ${tone.neutral} neutral, ${tone.negative} negative answers`}
-								>
-									<i data-tone="positive" style={{ flexGrow: tone.positive }} />
-									<i data-tone="neutral" style={{ flexGrow: tone.neutral }} />
-									<i data-tone="negative" style={{ flexGrow: tone.negative }} />
-								</span>
-							</div>
-						) : null}
-						{picks.read > 0 ? (
-							<div className="oa-tone">
-								<span className="oa-tone-head">
-									<b>Recommended as a choice</b>
-									<small>
-										{picks.picked} of {picks.read} answers
-									</small>
-								</span>
-								<span
-									className="oa-tone-bar"
-									role="img"
-									aria-label={`${picks.picked} of ${picks.read} answers recommend you`}
-								>
-									<i data-tone="recommended" style={{ flexGrow: picks.picked }} />
-									<i data-tone="neutral" style={{ flexGrow: picks.read - picks.picked }} />
-								</span>
-								<small className="oa-tone-note">
-									{picks.picked > 0
-										? `First choice in ${picks.first} · average place ${(picks.position ?? 0).toFixed(1)} · ${percent(picks.share ?? 0)} of all recommendations`
-										: chosen[0]
-											? `${chosen[0].name} is recommended most, in ${chosen[0].answers} answers.`
-											: "No business was recommended in these answers."}
-								</small>
-							</div>
-						) : judged > 0 ? (
-							<div className="oa-tone">
-								<span className="oa-tone-head">
-									<b>Recommended when you are named</b>
-									<small>
-										{standing.recommended} recommended · {standing.mentioned} only mentioned
-									</small>
-								</span>
-								<span
-									className="oa-tone-bar"
-									role="img"
-									aria-label={`${standing.recommended} answers recommend you, ${standing.mentioned} only mention you`}
-								>
-									<i data-tone="recommended" style={{ flexGrow: standing.recommended }} />
-									<i data-tone="neutral" style={{ flexGrow: standing.mentioned }} />
-								</span>
-							</div>
-						) : null}
-						<p className="oa-quiet" style={{ marginTop: 12 }}>
-							{words.engineNote}
-						</p>
-					</CardContent>
-				</Card>
-			</div>
-
-			{plan && todo.length > 0 ? (
-				<Card>
-					<CardHeader
-						title="What to do next"
-						description={`${plan.done} of ${plan.steps.length} steps in your plan are done.`}
-						action={more("plan", "Open your plan")}
-					/>
-					<CardContent>
-						<div className="oa-next">
-							{todo.slice(0, 3).map((step) => (
-								<button key={step.id} type="button" onClick={() => onNavigate("plan")}>
-									{step.severity === "high" ? <HighMark /> : step.severity === "medium" ? <MediumMark /> : <LowMark />}
-									<span>
-										<b>{step.title}</b>
-										<small>{step.why}</small>
+			<div className="oa-overview-bar">
+				<SegmentedControl
+					kind="tabs"
+					aria-label="Overview"
+					value={tab}
+					onChange={setTab}
+					options={[
+						{ value: "summary", label: "Summary" },
+						{ value: "breakdown", label: "Breakdown" },
+						{
+							value: "brand",
+							label: "What AI says about you",
+							badge:
+								wrong > 0 ? (
+									<span className="oa-tab-badge">
+										<Badge tone="danger">{wrong} wrong</Badge>
 									</span>
-								</button>
+								) : undefined,
+						},
+					]}
+				/>
+				<small>
+					{run ? `Latest run ${when(run.startedAt)}` : ""}
+					{` · ${m.answers} answers from ${report.engines.length} ${report.engines.length === 1 ? "engine" : "engines"}`}
+				</small>
+			</div>
+
+			{tab === "summary" ? (
+				<>
+					{m.mentionRate === 0 && !running ? (
+						<div className="oa-strip" data-tone="warning">
+							<Badge tone="warning">Not named yet</Badge>
+							<span className="oa-strip-text">
+								No AI engine named {project.name} in this run
+								{leader ? `. ${leader.name} was named most, in ${percent(leader.mentionRate)} of answers.` : "."}
+							</span>
+							<Button variant="ghost" size="sm" onClick={() => onNavigate("opportunities")}>
+								See who was named instead
+							</Button>
+						</div>
+					) : null}
+
+					<div className="ui-as-rev__stats" role="tablist" aria-label="Figure shown in the chart">
+						{metrics.map((entry) => (
+							<StatCard
+								key={entry.id}
+								className="ui-as-rev__stat oa-stat"
+								label={entry.label}
+								value={entry.value}
+								format={entry.format}
+								change={entry.change}
+								changeFormat={entry.changeFormat}
+								changeLabel={entry.change === undefined ? undefined : "vs last run"}
+								chart={spark(entry.label, entry.series, entry.format)}
+								selected={entry.id === shown.id}
+								onClick={() => setMetric(entry.id)}
+								hitProps={{ role: "tab", "aria-selected": entry.id === shown.id }}
+							/>
+						))}
+					</div>
+
+					<div className="ui-as-rev__row ui-as-rev__row--main">
+						<ChartCard
+							tall
+							title={`${shown.label} over time`}
+							ceiling={100}
+							value={typeof shown.value === "number" ? shown.value : 0}
+							delta={shown.change}
+							format={shown.format}
+							labels={labels}
+							tooltipLabels={moments}
+							series={[{ label: shown.label, values: shown.series }]}
+							footer={
+								neverNamed
+									? "No engine has named you yet. The line rises when one does."
+									: trend.length === 1
+										? "One run so far. Each run adds a point."
+										: `${trend.length} runs · ${shown.about}`
+							}
+						/>
+						<Card>
+							<CardHeader
+								title="By engine"
+								description={`${shown.label} from each engine's answers`}
+								action={more("answers", "View answers")}
+							/>
+							<CardContent>
+								<ShareList
+									items={shown.byEngine.map((entry) => ({
+										label: engineLabel(engines, entry.engine),
+										value: entry.value === null ? "–" : shown.format(entry.value),
+										share: entry.value ?? 0,
+										badge: entry.errors > 0 ? <Badge tone="danger">{entry.errors} failed</Badge> : undefined,
+									}))}
+								/>
+								<p className="oa-quiet" style={{ marginTop: 12 }}>
+									{words.engineNote}
+								</p>
+							</CardContent>
+						</Card>
+					</div>
+
+					{plan && next ? (
+						<button type="button" className="oa-strip oa-strip-link" onClick={() => onNavigate("plan")}>
+							{next.severity === "high" ? <HighMark /> : next.severity === "medium" ? <MediumMark /> : <LowMark />}
+							<span className="oa-strip-text">
+								<b>Next in your plan</b>
+								{next.title}
+							</span>
+							<small>
+								{plan.done} of {plan.steps.length} done
+							</small>
+							<Icon icon={ArrowRight02Icon} size={14} />
+						</button>
+					) : null}
+				</>
+			) : null}
+
+			{tab === "breakdown" ? (
+				<>
+					{splits.length > 0 ? (
+						<div className="oa-cols-2">
+							{splits.map((card) => (
+								<Card key={card.title}>
+									<CardHeader title={card.title} description={card.description} action={more("prompts")} />
+									<CardContent>
+										<ShareList
+											items={card.rows.map((split) => ({
+												label: `${split.label} · ${split.questions} ${split.questions === 1 ? "question" : "questions"}`,
+												value: `${split.named} of ${split.answers}`,
+												share: split.answers ? (split.named / split.answers) * 100 : 0,
+												badge:
+													split.read > 0 ? (
+														<Badge tone={split.picked > 0 ? "success" : "neutral"}>Recommended in {split.picked}</Badge>
+													) : undefined,
+											}))}
+										/>
+									</CardContent>
+								</Card>
 							))}
 						</div>
-					</CardContent>
-				</Card>
-			) : null}
+					) : null}
 
-			{report.brand.length > 0 ? (
-				<BrandChecks brand={project.name} checks={report.brand} answers={report.brandAnswers} engines={engines} />
-			) : null}
-
-			{report.byKind.length > 1 || report.byWording.length > 1 ? (
-				<div className="oa-cols-2">
-					{[
-						{
-							title: "By question type",
-							description: "How often you are named for each kind of question",
-							rows: report.byKind.map((split) => ({
-								...split,
-								label: QUESTION_KINDS[split.key as QuestionKind]?.label ?? split.key,
-							})),
-						},
-						{
-							title: "By wording",
-							description: "Questions in the trade's words against questions in a buyer's own words",
-							rows: report.byWording.map((split) => ({
-								...split,
-								label: QUESTION_WORDINGS[split.key as QuestionWording]?.label ?? split.key,
-							})),
-						},
-					]
-						.filter((card) => card.rows.length > 1)
-						.map((card) => (
-							<Card key={card.title}>
-								<CardHeader title={card.title} description={card.description} action={more("prompts")} />
+					<div className="ui-as-rev__row ui-as-rev__row--3">
+						{chosen.length > 0 ? (
+							<Card>
+								<CardHeader
+									title="Who gets recommended"
+									description="Answers that put each business forward as a choice"
+									action={more("competitors")}
+								/>
 								<CardContent>
 									<ShareList
-										items={card.rows.map((split) => ({
-											label: `${split.label} · ${split.questions} ${split.questions === 1 ? "question" : "questions"}`,
-											value: `${split.named} of ${split.answers}`,
-											share: split.answers ? (split.named / split.answers) * 100 : 0,
+										items={pickRows.map((entry) => ({
+											label: entry.name,
+											value: `${entry.answers}`,
+											share: (entry.answers / Math.max(1, chosen[0]?.answers ?? 1)) * 100,
 											badge:
-												split.read > 0 ? (
-													<Badge tone={split.picked > 0 ? "success" : "neutral"}>Recommended in {split.picked}</Badge>
+												entry.kind === "brand" ? (
+													<Badge>You</Badge>
+												) : entry.kind === "other" ? (
+													<Badge tone="warning">Not tracked</Badge>
 												) : undefined,
 										}))}
 									/>
 								</CardContent>
 							</Card>
-						))}
-				</div>
+						) : (
+							<Card>
+								<CardHeader
+									title="Who gets mentioned"
+									description="Share of answers naming each brand"
+									action={more("competitors")}
+								/>
+								<CardContent>
+									<ShareList
+										items={report.competitors.slice(0, 6).map((c) => ({
+											label: c.name,
+											value: percent(c.mentionRate),
+											share: c.mentionRate * 100,
+											badge: c.isBrand ? <Badge>You</Badge> : undefined,
+										}))}
+									/>
+								</CardContent>
+							</Card>
+						)}
+						<Card className="oa-card-fill">
+							<CardHeader title="Most cited sites" description="Links in the latest answers" action={more("sources")} />
+							<CardContent>
+								<ShareList
+									items={report.topDomains.slice(0, 6).map((d) => ({
+										label: d.domain,
+										value: `${d.citations}`,
+										share: (d.citations / Math.max(1, report.topDomains[0]?.citations ?? 1)) * 100,
+										badge: d.isBrand ? <Badge>Yours</Badge> : undefined,
+									}))}
+									empty={
+										<EmptyState
+											bare
+											icon={News01Icon}
+											title="No links cited"
+											text="The engines answered this run without linking to any site."
+										/>
+									}
+								/>
+							</CardContent>
+						</Card>
+						<Card className="oa-card-fill">
+							<CardHeader title="How you are described" description="When an answer names you" />
+							<CardContent>
+								<Facts
+									rows={[
+										["Average position", m.averageRank === null ? "Not named" : m.averageRank.toFixed(1)],
+										["Sentiment", tone.score === null ? "–" : `${Math.round(tone.score)} of 100`],
+										...(picks.picked > 0
+											? ([
+													["First choice in", `${picks.first} ${picks.first === 1 ? "answer" : "answers"}`],
+													["Share of all recommendations", percent(picks.share ?? 0)],
+												] as [string, string][])
+											: []),
+									]}
+								/>
+								{labelled > 0 ? (
+									<div className="oa-tone">
+										<span className="oa-tone-head">
+											<b>Tone</b>
+											<small>
+												{tone.positive} positive · {tone.neutral} neutral · {tone.negative} negative
+											</small>
+										</span>
+										<span
+											className="oa-tone-bar"
+											role="img"
+											aria-label={`${tone.positive} positive, ${tone.neutral} neutral, ${tone.negative} negative answers`}
+										>
+											<i data-tone="positive" style={{ flexGrow: tone.positive }} />
+											<i data-tone="neutral" style={{ flexGrow: tone.neutral }} />
+											<i data-tone="negative" style={{ flexGrow: tone.negative }} />
+										</span>
+									</div>
+								) : null}
+							</CardContent>
+						</Card>
+					</div>
+				</>
 			) : null}
 
-			<div className="ui-as-rev__row ui-as-rev__row--3">
-				{chosen.length > 0 ? (
-					<Card>
-						<CardHeader
-							title="Who gets recommended"
-							description="Answers that put each business forward as a choice"
-							action={more("competitors")}
-						/>
-						<CardContent>
-							<ShareList
-								items={pickRows.map((entry) => ({
-									label: entry.name,
-									value: `${entry.answers}`,
-									share: (entry.answers / Math.max(1, chosen[0]?.answers ?? 1)) * 100,
-									badge:
-										entry.kind === "brand" ? (
-											<Badge>You</Badge>
-										) : entry.kind === "other" ? (
-											<Badge tone="warning">Not tracked</Badge>
-										) : undefined,
-								}))}
-							/>
-						</CardContent>
-					</Card>
+			{tab === "brand" ? (
+				report.brand.length > 0 ? (
+					<BrandChecks brand={project.name} checks={report.brand} answers={report.brandAnswers} engines={engines} />
 				) : (
-					<Card>
-						<CardHeader
-							title="Who gets mentioned"
-							description="Share of answers naming each brand"
-							action={more("competitors")}
-						/>
-						<CardContent>
-							<ShareList
-								items={report.competitors.slice(0, 6).map((c) => ({
-									label: c.name,
-									value: percent(c.mentionRate),
-									share: c.mentionRate * 100,
-									badge: c.isBrand ? <Badge>You</Badge> : undefined,
-								}))}
-							/>
-						</CardContent>
-					</Card>
-				)}
-				<Card className="oa-card-fill">
-					<CardHeader title="Most cited sites" description="Links in the latest answers" action={more("sources")} />
-					<CardContent>
-						<ShareList
-							items={report.topDomains.slice(0, 6).map((d) => ({
-								label: d.domain,
-								value: `${d.citations}`,
-								share: (d.citations / Math.max(1, report.topDomains[0]?.citations ?? 1)) * 100,
-								badge: d.isBrand ? <Badge>Yours</Badge> : undefined,
-							}))}
-							empty={
-								<EmptyState
-									bare
-									icon={News01Icon}
-									title="No links cited"
-									text="The engines answered this run without linking to any site."
-								/>
-							}
-						/>
-					</CardContent>
-				</Card>
-				{changes.length > 0 ? (
-					<ChangeSummary
-						title="Since the last run"
-						period={previous ? when(previous.startedAt) : ""}
-						changes={changes}
+					<EmptyState
+						icon={Analytics01Icon}
+						title="Nothing here yet"
+						text={`Each run asks every engine what ${project.name} is, what it costs and who it suits, then checks the answers against your own website. Run again to fill this in.`}
 					/>
-				) : (
-					<Card className="oa-card-fill">
-						<CardHeader title="Since the last run" />
-						<CardContent>
-							<EmptyState
-								bare
-								icon={ChartIncreaseIcon}
-								title="Nothing to compare yet"
-								text="After a second run, this shows what went up and what went down."
-							/>
-						</CardContent>
-					</Card>
-				)}
-			</div>
+				)
+			) : null}
 		</Page>
 	);
 }
@@ -596,8 +580,8 @@ export function OverviewScreen({
 export function OverviewSkeleton({ brand, actions }: { brand: string; actions?: ReactNode }) {
 	return (
 		<Page brand={brand} title="Overview" actions={actions}>
-			<div className="ui-as-rev__stats oa-stats-5">
-				{["Visibility score", "Mentioned in", "Your site cited in", "Average position", "Sentiment"].map((label) => (
+			<div className="ui-as-rev__stats">
+				{["Visibility score", "Named in", "Recommended in", "Your site cited in"].map((label) => (
 					<StatCard
 						key={label}
 						className="ui-as-rev__stat oa-stat"
@@ -610,7 +594,7 @@ export function OverviewSkeleton({ brand, actions }: { brand: string; actions?: 
 				))}
 			</div>
 			<div className="ui-as-rev__row ui-as-rev__row--main">
-				<ChartCard tall loading title="Visibility over time" />
+				<ChartCard tall loading title="Visibility score over time" />
 				<ChartCard loading title="By engine" />
 			</div>
 		</Page>

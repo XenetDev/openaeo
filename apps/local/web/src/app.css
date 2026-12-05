@@ -2341,3 +2341,58 @@ body,
 	color: var(--muted);
 	font-size: 12px;
 }
+
+.oa-overview-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+}
+
+.oa-overview-bar > small {
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.oa-strip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	width: 100%;
+	padding: 10px 14px;
+	border: 0.5px solid var(--line);
+	border-radius: 12px;
+	background: var(--card, transparent);
+	color: var(--ink);
+	font: inherit;
+	font-size: 13px;
+	line-height: 20px;
+	text-align: left;
+}
+
+.oa-strip > .oa-strip-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.oa-strip > .oa-strip-text > b {
+	margin-right: 8px;
+	font-weight: 500;
+	color: var(--muted);
+}
+
+.oa-strip > small {
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.oa-strip-link {
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+
+.oa-strip-link:hover {
+	background: color-mix(in srgb, var(--ink) 4%, transparent);
+}

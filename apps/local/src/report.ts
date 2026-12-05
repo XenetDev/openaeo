@@ -46,6 +46,7 @@ export type Report = {
 		citationRate: number;
 		averageRank: number | null;
 		sentiment: number | null;
+		recommendRate: number | null;
 	}[];
 	problems: { engine: EngineId; message: string; count: number }[];
 	brand: BrandCheckView[];
@@ -264,6 +265,7 @@ export async function buildReport(
 					citationRate: summary.metrics.citationRate,
 					averageRank: summary.metrics.averageRank,
 					sentiment: summary.sentiment.score,
+					recommendRate: summary.picks.read > 0 ? summary.picks.picked / summary.picks.read : null,
 				};
 			}),
 	);

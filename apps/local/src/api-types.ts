@@ -157,6 +157,7 @@ export type ReportView = {
 		citationRate: number;
 		averageRank: number | null;
 		sentiment: number | null;
+		recommendRate?: number | null;
 	}[];
 	problems: { engine: string; message: string; count: number }[];
 	brand: BrandCheckView[];

@@ -34,6 +34,10 @@ export const PAGES: { id: PageId; label: string; icon: ShellNavItem["icon"]; sec
 ];
 
 export const pageLabel = (id: PageId): string => PAGES.find((page) => page.id === id)?.label ?? "";
+export const pageTitle = (...parts: string[]): string => {
+	const lead = parts.filter(Boolean).join(" · ");
+	return lead ? `${lead} | OpenAEO` : "OpenAEO";
+};
 export const NEW_BRAND = "Track another brand";
 export const NEW_BRAND_KEY = "brand:new";
 export const pageKey = (id: PageId) => `page:${id}`;

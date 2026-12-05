@@ -4,7 +4,7 @@ import { Spinner } from "@/components/ui/spinner-clean";
 import { Toaster, toast } from "@/components/ui/toaster-clean";
 import { api } from "./api";
 import { FirstRun } from "./app/first-run";
-import { hostPage, hostPageFromHash, NAV, NAV_GROUPS, pageFromHash } from "./app/pages";
+import { hostPage, hostPageFromHash, NAV, NAV_GROUPS, pageFromHash, pageLabel, pageTitle } from "./app/pages";
 import { Screen } from "./app/screens";
 import { Shell } from "./app/shell";
 import { sidebarBadges } from "./app/sidebar-badges";
@@ -50,6 +50,12 @@ export function App() {
 	useEffect(() => {
 		if (data && !window.location.hash && !data.report.run) setPage("prompts");
 	}, [data]);
+
+	const settingUp = !project || creating || setup?.id === project.id;
+	const title = settingUp ? pageTitle() : pageTitle(hostPage(hosted)?.label ?? pageLabel(page), project.name);
+	useEffect(() => {
+		if (runtime.titles) document.title = title;
+	}, [title]);
 
 	const navigate = (next: PageId) => {
 		window.location.hash = next;

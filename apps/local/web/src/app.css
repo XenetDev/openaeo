@@ -1511,7 +1511,7 @@ body,
 	height: 6px;
 	overflow: hidden;
 	border-radius: 3px;
-	background: var(--chip);
+	background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .oa-progress i {
@@ -2395,4 +2395,27 @@ body,
 
 .oa-strip-link:hover {
 	background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.ui-as-rev__product > i.oa-bar {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.ui-as-rev__product > i.oa-bar::after {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: var(--oa-share, 0%);
+	border-radius: 3px;
+	background: var(--aui-blue, #4fb0fe);
+	transition: width 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ui-as-rev__product > i.oa-bar::after {
+		transition: none;
+	}
 }

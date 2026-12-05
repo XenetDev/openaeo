@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Bars in lists such as By engine and Most cited sites sit on a muted track, so a row at zero shows an empty bar instead of a gap
+
 ## 0.2.0
 
 - The Overview has three tabs: Summary, Breakdown and What AI says about you. On Summary, four headline cards (Visibility score, Named in, Recommended in, Your site cited in) pick what the chart and the By engine card show, and each shows its change against the last run

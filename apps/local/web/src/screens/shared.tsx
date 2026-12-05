@@ -1,6 +1,6 @@
 import type { EngineView } from "@api";
 import { AiSearch02Icon } from "@hugeicons/core-free-icons";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { css as pageCss } from "@/components/analytics";
 import { Icon } from "@/components/app-shell";
 import { GeminiLogo, GrokLogo, PerplexityLogo } from "@/components/engine-logos";
@@ -82,7 +82,10 @@ export function ShareList({
 						</span>
 						<b>{item.value}</b>
 					</span>
-					<i style={{ width: `${Math.min(100, Math.max(0, item.share))}%` }} />
+					<i
+						className="oa-bar"
+						style={{ "--oa-share": `${Math.min(100, Math.max(0, item.share))}%` } as CSSProperties}
+					/>
 				</div>
 			))}
 		</div>

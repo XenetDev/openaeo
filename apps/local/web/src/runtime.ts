@@ -17,6 +17,7 @@ export const runtime = {
 	schedules: ["off", "daily", "weekly"],
 	questionLimit: null as number | null,
 	search: false,
+	titles: true,
 	scope: "",
 	leave: null as (() => void) | null,
 	account: {

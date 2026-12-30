@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
 import { SegmentedControl } from "@/components/ui/segmented-control-clean";
 import { Spinner } from "@/components/ui/spinner-clean";
 import { toast } from "@/components/ui/toaster-clean";
+import { runtime } from "../runtime";
 import { toAnswerMarkup } from "./answer-markup";
 import { PrintReport } from "./print-report";
 import { EngineLogo, engineLabel, Facts, ordinal, Page, ShareList } from "./shared";
@@ -201,7 +202,16 @@ export function AnswersScreen({
 							<Button
 								variant="secondary"
 								size="sm"
-								onClick={() => setPrinting(true)}
+								onClick={() => {
+									const locked = runtime.exportLock;
+									const upgrade = runtime.upgrade;
+									if (!locked) setPrinting(true);
+									else
+										toast.error("Your plan does not cover that", {
+											description: locked,
+											action: upgrade ? { label: runtime.lock?.action ?? "Upgrade", onClick: upgrade } : undefined,
+										});
+								}}
 								disabled={printing || answers.length === 0}
 								icon={<Icon icon={Pdf01Icon} size={14} />}
 							>

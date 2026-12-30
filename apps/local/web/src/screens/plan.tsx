@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge-clean";
 import { Button } from "@/components/ui/button-clean";
 import { Card, CardContent, CardHeader } from "@/components/ui/card-clean";
 import { HighMark, LowMark, MediumMark } from "./command-icons";
-import { Page } from "./shared";
+import { Locked, LockedLines, Page } from "./shared";
 
 type Props = {
 	project: ProjectView;
@@ -123,6 +123,7 @@ function Step({
 
 export function PlanScreen({ project, plan, hasRun, onDone, onAsk, onNavigate }: Props) {
 	const total = plan.steps.length;
+	const locked = plan.steps.filter((step) => step.locked).length;
 	return (
 		<Page
 			brand={project.name}
@@ -168,9 +169,36 @@ export function PlanScreen({ project, plan, hasRun, onDone, onAsk, onNavigate }:
 							</span>
 						</CardContent>
 					</Card>
-					{plan.steps.map((step, index) => (
-						<Step key={step.id} step={step} number={index + 1} onDone={onDone} onAsk={onAsk} onNavigate={onNavigate} />
-					))}
+					{plan.steps.map((step, index) =>
+						step.locked ? null : (
+							<Step
+								key={step.id}
+								step={step}
+								number={index + 1}
+								onDone={onDone}
+								onAsk={onAsk}
+								onNavigate={onNavigate}
+							/>
+						),
+					)}
+					{locked > 0 ? (
+						<Locked title={locked === 1 ? "1 more step is locked" : `${locked} more steps are locked`}>
+							{plan.steps.map((step, index) =>
+								step.locked ? (
+									<Card key={step.id} className="oa-step">
+										<CardHeader
+											icon={MARKS[step.severity]}
+											title={`${index + 1}. ${step.title}`}
+											description={step.why}
+										/>
+										<CardContent>
+											<LockedLines />
+										</CardContent>
+									</Card>
+								) : null,
+							)}
+						</Locked>
+					) : null}
 				</>
 			)}
 		</Page>

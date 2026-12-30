@@ -100,6 +100,7 @@ export type PlanStepView = {
 	ask: string | null;
 	page: PageId | null;
 	done: boolean;
+	locked?: boolean;
 };
 export type PlanView = { steps: PlanStepView[]; done: number };
 
@@ -226,6 +227,7 @@ export type FindingView = {
 	title: string;
 	evidence: string;
 	fix: string;
+	locked?: boolean;
 };
 export type ArtefactsView = { robotsTxt?: string; llmsTxt?: string; organizationJsonLd?: string };
 

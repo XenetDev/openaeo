@@ -21,7 +21,7 @@ import { StatCard } from "@/components/ui/stat-card-clean";
 import { HOST_AUDIT_GROUPS } from "../host";
 import { runtime } from "../runtime";
 import { AgentMark, FilesMark, HighMark, LowMark, MediumMark, SkippedMark } from "./command-icons";
-import { EngineLogo, Page, when } from "./shared";
+import { EngineLogo, Locked, LockedLines, Page, when } from "./shared";
 
 type Props = {
 	project: ProjectView;
@@ -125,7 +125,17 @@ const pathOf = (url: string) => {
 	}
 };
 
-function FixCard({ count, own, onCopyBrief }: { count: number; own: boolean; onCopyBrief: () => void }) {
+function FixCard({
+	count,
+	own,
+	locked,
+	onCopyBrief,
+}: {
+	count: number;
+	own: boolean;
+	locked: boolean;
+	onCopyBrief: () => void;
+}) {
 	const [way, setWay] = useState<"paste" | "connect">("paste");
 	return (
 		<Card className="oa-cta">
@@ -165,7 +175,13 @@ function FixCard({ count, own, onCopyBrief }: { count: number; own: boolean; onC
 								<li>Open your website's code in Claude Code or Codex and paste it.</li>
 								<li>Review the changes, publish them, then run the audit again.</li>
 							</ol>
-							{own ? (
+							{locked && runtime.upgrade ? (
+								<span>
+									<Button size="lg" onClick={runtime.upgrade}>
+										{runtime.lock?.action ?? "Upgrade"}
+									</Button>
+								</span>
+							) : own ? (
 								<span>
 									<Button size="lg" onClick={onCopyBrief} icon={<Icon icon={Copy01Icon} size={14} />}>
 										Copy fix brief
@@ -233,6 +249,10 @@ export function AuditScreen({
 	const within = (area: AuditAreaId) => all.filter((finding) => areasOf(finding).includes(area));
 	const findings = tab === "all" ? all : within(tab);
 	const fromAnswers = tab === "search" ? [] : flagged;
+	const lockedPages = new Map<string, number>();
+	for (const finding of findings)
+		if (finding.locked) lockedPages.set(finding.title, (lockedPages.get(finding.title) ?? 0) + 1);
+	const lockedTitles = [...lockedPages.entries()];
 	const withheld = audit?.areas != null && !audit.areas.includes("search");
 	const twoScores = searchOn && Boolean(audit?.scores);
 	const groups = AREAS.filter((area) => tab === "all" || area.area === tab);
@@ -468,12 +488,13 @@ export function AuditScreen({
 								<FixCard
 									count={findings.length + fromAnswers.length}
 									own={audit.own !== false}
+									locked={lockedTitles.length > 0}
 									onCopyBrief={() => onCopyBrief(tab === "all" ? undefined : tab)}
 								/>
 							</div>
 							{LEVELS.map((level) => {
 								const groups = new Map<string, FindingView[]>();
-								for (const finding of findings.filter((f) => f.severity === level.id))
+								for (const finding of findings.filter((f) => f.severity === level.id && !f.locked))
 									groups.set(finding.title, [...(groups.get(finding.title) ?? []), finding]);
 								if (groups.size === 0) return null;
 								return (
@@ -506,6 +527,28 @@ export function AuditScreen({
 									</Card>
 								);
 							})}
+							{lockedTitles.length > 0 ? (
+								<Locked
+									title={
+										lockedTitles.length === 1 ? "1 more fix is locked" : `${lockedTitles.length} more fixes are locked`
+									}
+								>
+									<Card>
+										<CardContent>
+											<div className="oa-finding-list" data-tone="skipped">
+												{lockedTitles.map(([title, pages]) => (
+													<article key={title}>
+														<h3>
+															{title} {pages > 1 ? <Badge>{pages} pages</Badge> : null}
+														</h3>
+														<LockedLines />
+													</article>
+												))}
+											</div>
+										</CardContent>
+									</Card>
+								</Locked>
+							) : null}
 						</>
 					)}
 

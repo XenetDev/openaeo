@@ -9,7 +9,7 @@ import type {
 	RunItem,
 	Source,
 } from "@openaeo/engine";
-import type { ChatTurn, QuestionKind, QuestionLabels, QuestionWording } from "../api-types";
+import type { ChatTurn, PlanView, QuestionKind, QuestionLabels, QuestionWording } from "../api-types";
 import type { BrandCheck } from "../brand-check";
 
 export type EntityInput = { name: string; aliases: string[]; domains: string[] };
@@ -98,6 +98,7 @@ export type StoredChat = {
 export type Awaitable<T> = T | Promise<T>;
 
 export interface Store {
+	planGate?: (plan: PlanView) => Awaitable<PlanView>;
 	projects: {
 		list(): Awaitable<Project[]>;
 		get(id: string): Awaitable<Project | null>;

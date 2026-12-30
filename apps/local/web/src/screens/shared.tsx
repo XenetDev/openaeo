@@ -1,12 +1,14 @@
 import type { EngineView } from "@api";
-import { AiSearch02Icon } from "@hugeicons/core-free-icons";
+import { AiSearch02Icon, SquareLock02Icon } from "@hugeicons/core-free-icons";
 import type { CSSProperties, ReactNode } from "react";
 import { css as pageCss } from "@/components/analytics";
 import { Icon } from "@/components/app-shell";
 import { GeminiLogo, GrokLogo, PerplexityLogo } from "@/components/engine-logos";
 import { Avatar } from "@/components/ui/avatar-clean";
+import { Button } from "@/components/ui/button-clean";
 import { ChatGPTLogo, ClaudeLogo } from "@/components/ui/chat-composer-clean";
 import { Select } from "@/components/ui/select-clean";
+import { runtime } from "../runtime";
 
 export const percent = (value: number) => `${Math.round((Number.isFinite(value) ? value : 0) * 100)}%`;
 export const engineLabel = (engines: EngineView[], id: string) => engines.find((e) => e.id === id)?.label ?? id;
@@ -145,5 +147,34 @@ export function TagFilter({ tags, tag, onTag }: { tags: string[]; tag: string; o
 				options={[{ value: "", label: "All tags" }, ...tags.map((value) => ({ value, label: value }))]}
 			/>
 		</span>
+	);
+}
+
+export const LockedLines = () => (
+	<span className="oa-locked-lines" aria-hidden="true">
+		<i />
+		<i />
+		<i />
+	</span>
+);
+
+export function Locked({ title, children }: { title: string; children: ReactNode }) {
+	const upgrade = runtime.upgrade;
+	return (
+		<section className="oa-locked" aria-label={title}>
+			<div className="oa-locked-items" inert>
+				{children}
+			</div>
+			<div className="oa-locked-note">
+				<Icon icon={SquareLock02Icon} size={18} />
+				<strong>{title}</strong>
+				<p>{runtime.lock?.text ?? "Upgrade to see them."}</p>
+				{upgrade ? (
+					<Button size="sm" onClick={upgrade}>
+						{runtime.lock?.action ?? "Upgrade"}
+					</Button>
+				) : null}
+			</div>
+		</section>
 	);
 }

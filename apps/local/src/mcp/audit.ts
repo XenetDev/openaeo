@@ -110,6 +110,7 @@ export function registerAuditTools({ server, store, resolve, words }: McpContext
 		async ({ project, area }) => {
 			const found = await resolve(project);
 			if (isReply(found)) return found;
+			if (words.briefLocked) return say(words.briefLocked);
 			const audit = await store.audits.latest(found.id, { ownOnly: true });
 			if (audit?.status !== "done") return say(`No audit yet for ${found.name}. Use run_audit to run one.`);
 			const missing = left(audit, area);

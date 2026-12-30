@@ -341,5 +341,6 @@ async function buildSteps(store: Store, projectId: string): Promise<Step[]> {
 export async function buildPlan(store: Store, projectId: string): Promise<PlanView> {
 	const done = new Set(await doneSteps(store, projectId));
 	const steps = (await buildSteps(store, projectId)).map((step) => ({ ...step, done: done.has(step.id) }));
-	return { steps, done: steps.filter((step) => step.done).length };
+	const plan = { steps, done: steps.filter((step) => step.done).length };
+	return store.planGate ? store.planGate(plan) : plan;
 }

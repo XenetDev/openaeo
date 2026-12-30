@@ -254,3 +254,10 @@ test("list_answers can be narrowed to answers that contain some text", async () 
 	expect(found.text).toContain("Pipedrive is the cheapest");
 	expect((await call("list_answers", { search: "per month" })).text).toContain("None of the 2 answers");
 });
+
+test("get_fix_brief gives a host's locked message in place of the brief", async () => {
+	const { call } = await mcp({ deps: { words: { briefLocked: "The fix brief is locked." } } });
+	await call("run_audit");
+	const brief = await call("get_fix_brief");
+	expect(brief.text).toBe("The fix brief is locked.");
+});

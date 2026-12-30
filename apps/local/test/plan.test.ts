@@ -160,3 +160,20 @@ test("facts that disagree with the website become the first thing to correct", a
 	expect(step?.links).toEqual([{ label: "old.example/pricing", url: "https://www.old.example/pricing/" }]);
 	expect(step?.ask).toContain("Plans start at $12 a month.");
 });
+
+test("a host's gate on the store shapes the plan every reader gets", async () => {
+	const { store, project, runs } = world([{ n: 1, knows: "yes", summary: "A CRM.", confusedWith: [], concerns: [] }]);
+	await runs.wait((await runs.start(project.id)).id);
+	const open = await buildPlan(store, project.id);
+	const gated = {
+		...store,
+		planGate: (plan: Awaited<ReturnType<typeof buildPlan>>) => ({
+			...plan,
+			steps: plan.steps.map((step, index) => (index === 0 ? step : { ...step, how: [], locked: true })),
+		}),
+	};
+	const plan = await buildPlan(gated, project.id);
+	expect(plan.steps.map((step) => step.id)).toEqual(open.steps.map((step) => step.id));
+	expect(plan.steps[0]).toEqual(open.steps[0] as never);
+	expect(plan.steps.slice(1).every((step) => step.locked && step.how.length === 0)).toBe(true);
+});

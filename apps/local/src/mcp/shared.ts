@@ -11,6 +11,7 @@ export type McpWords = {
 	runPrompts: string;
 	schedule: string;
 	searchLocked?: string;
+	briefLocked?: string;
 };
 
 export type McpLimits = {

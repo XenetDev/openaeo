@@ -1468,6 +1468,76 @@ body,
 	gap: 14px;
 }
 
+.oa-locked {
+	position: relative;
+	display: grid;
+	min-height: 220px;
+}
+
+.oa-locked-items {
+	display: grid;
+	gap: 16px;
+	align-content: start;
+	user-select: none;
+	-webkit-mask-image: linear-gradient(#000 40%, transparent);
+	mask-image: linear-gradient(#000 40%, transparent);
+}
+
+.oa-locked-lines {
+	display: grid;
+	gap: 8px;
+	max-width: 84ch;
+	padding: 4px 0;
+	filter: blur(5px);
+}
+
+.oa-locked-lines i {
+	height: 10px;
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--text) 38%, transparent);
+}
+
+.oa-locked-lines i:nth-child(2) {
+	width: 86%;
+}
+
+.oa-locked-lines i:nth-child(3) {
+	width: 62%;
+}
+
+.oa-locked-note {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	translate: -50% -50%;
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	width: min(360px, calc(100% - 32px));
+	padding: 20px;
+	border-radius: var(--aui-radius-lg, 10px);
+	background: var(--card);
+	box-shadow:
+		var(--card-shadow),
+		0 12px 32px -12px rgba(0, 0, 0, 0.35);
+	text-align: center;
+	color: var(--ink);
+}
+
+.oa-locked-note strong {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+}
+
+.oa-locked-note p {
+	margin: 0 0 6px;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--text);
+	text-wrap: balance;
+}
+
 .oa-step-body section {
 	display: grid;
 	gap: 8px;
